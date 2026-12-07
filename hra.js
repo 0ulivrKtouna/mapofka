@@ -338,6 +338,7 @@ function tipni(meno) {
 function ukonciHru(vyhra) {
   stav.koniec = true; stav.vyhra = vyhra;
   if (rezim !== 'den') return;   // tréning sa do štatistík nepočíta
+  udalost(vyhra ? 'vyhra' : 'prehra', vyhra ? `Výhra na ${stav.tipy.length}. pokus` : 'Prehra');
   stat.hrane++;
   if (vyhra) {
     stat.vyhry++;
@@ -766,15 +767,27 @@ async function zdielajPohladnicu(index, skryt = false) {
   ukazHlasku('Pohľadnica uložená do Stiahnutých súborov');
 }
 
+// ---------- štatistika návštev (GoatCounter) ----------
+// Posiela len názov udalosti, žiadne osobné údaje. Ak GoatCounter nie je načítaný, nič sa nestane.
+function udalost(nazov, popis) {
+  try {
+    if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+      window.goatcounter.count({ path: nazov, title: popis, event: true });
+    }
+  } catch { /* štatistika nesmie pokaziť hru */ }
+}
+
 // ---------- režimy ----------
 function zacniDen() {
   rezim = 'den'; CIEL = CIEL_DNA; stav = stavDna; mapaOtvorena = false;
+  if (!stav.koniec && !stav.tipy.length) udalost('hra-zaciatok', 'Začatá denná hra');
   kresliObrys(); vykresliHru();
   $('#bublinaHra').textContent = stav.koniec ? 'Dnešnú cestu máš za sebou. Skús tréning, kým čakáš na zajtra.' : 'Tak čo, kamarát? Pozri na ten obrys a tipni si.';
   ukazObrazovku('hra');
 }
 function zacniTrening() {
   rezim = 'trening';
+  udalost('trening', 'Tréning');
   let o; do { o = OKRESY[Math.floor(Math.random() * OKRESY.length)]; } while (o === CIEL);
   CIEL = o; semienkoTrening = Math.floor(Math.random() * 1e9);
   stav = { tipy: [], koniec: false, vyhra: false }; mapaOtvorena = false;
