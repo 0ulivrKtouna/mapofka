@@ -426,21 +426,25 @@ function ukazkoveData() {
   const najdene = [...new Set([...ba, ...vyber.map(o => o.n)])].slice(0, 40);
   const pohladnice = najdene.slice(0, 16).map((n, i) => ({ den: DEN - 16 + i, okres: n, pokusy: 1 + Math.floor(r() * 6) }));
   return { najdene, pohladnice };
-}const odkazUkazky = (fn, ukazka) => `<button class="odkaz-ukazka" data-akcia="${fn}" data-ukazka="${!ukazka}">${ukazka ? 'Späť na moje dáta' : 'Pozrieť ukážku, ako to bude vyzerať'}</button>`;
+}
+let vUkazke = false; // počas ukážky sa nedá klikať na ovečky ani ukladať pohľadnice
+const UKAZKA_PRUH = (co) => `<div class="ukazka-pruh"><span class="stitok-ukazka">UKÁŽKA</span><p>Takto bude vyzerať ${co}, keď budeš hrať niekoľko týždňov. Nie sú to tvoje dáta, mená okresov sú skryté a nič sa tu nedá uložiť ani poslať.</p></div>`;
+const odkazUkazky = (fn, ukazka) => `<button class="odkaz-ukazka" data-akcia="${fn}" data-ukazka="${!ukazka}">${ukazka ? 'Späť na moje dáta' : 'Pozrieť ukážku, ako to bude vyzerať'}</button>`;
 
 let ohradaNajdene = [];
 function otvorMojuMapu(ukazka = false) {
   const najdene = ukazka ? ukazkoveData().najdene : stat.najdene;
+  vUkazke = ukazka;
   ohradaNajdene = najdene;
   const pocty = {};
   for (const o of OKRESY) { pocty[o.k] = pocty[o.k] || [0, 0]; pocty[o.k][1]++; if (najdene.includes(o.n)) pocty[o.k][0]++; }
   const poradie = [...OKRESY].sort((a, b) => a.k.localeCompare(b.k, 'sk') || a.n.localeCompare(b.n, 'sk'));
   otvorOkno(`Ohrada ${najdene.length}/79`, `
-    ${ukazka ? '<span class="stitok-ukazka">UKÁŽKA</span>' : ''}
-    <p>Bačovi sa rozutekali ovce. V každom okrese sa schovala jedna. Každá ovečka, ktorú nájdeš, sa vráti sem do ohrady. Ťukni na ňu a dozvieš sa, odkiaľ je.</p>
+    ${ukazka ? UKAZKA_PRUH('tvoja ohrada') : ''}
+    <p>Bačovi sa rozutekali ovce. V každom okrese sa schovala jedna. Každá ovečka, ktorú nájdeš, sa vráti sem do ohrady.${ukazka ? '' : ' Ťukni na ňu a dozvieš sa, odkiaľ je.'}</p>
     <div class="ohrada">
       ${poradie.map(o => najdene.includes(o.n)
-        ?  `<button class="ohrada-ovca" data-akcia="ovecka" data-okres="${o.n}" title="${menoOvecky(o.n)} (${o.n})">${ovecka(o.n)}</button>`
+        ? (ukazka ? `<span class="ohrada-ovca">${ovecka(o.n)}</span>` : `<button class="ohrada-ovca" data-akcia="ovecka" data-okres="${o.n}" title="${menoOvecky(o.n)} (${o.n})">${ovecka(o.n)}</button>`)
         : `<span class="ohrada-ovca chyba" title="Ešte sa schováva">${ovecka(o.n, { silueta: true })}</span>`).join('')}
     </div>
     <div class="ovecka-detail" id="oveckaDetail" hidden></div>
@@ -465,6 +469,7 @@ function ukazOvecku(okres) {
 const MEDAILY = { 1: ['zlata', 'ZLATÁ'], 2: ['strieborna', 'STRIEBORNÁ'], 3: ['bronzova', 'BRONZOVÁ'] };
 let zobrazenePohladnice = [];
 function pohladnicaHtml(x, i) {
+  if (vUkazke) return pohladnicaUkazkaHtml(x, i);
   const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
   const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
   return `<button class="pohladnica ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" data-akcia="pohladnica" data-index="${zobrazenePohladnice.indexOf(x)}" title="Klikni a ulož si ju ako obrázok">
@@ -483,6 +488,27 @@ function pohladnicaHtml(x, i) {
     <span>#${x.den} · ${x.pokusy}. pokus</span>
   </button>`;
 }
+// Pohľadnica v ukážke: bez mena okresu a bez zaujímavosti, nedá sa na ňu kliknúť ani ju uložiť.
+function pohladnicaUkazkaHtml(x, i) {
+  const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
+  const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
+  return `<div class="pohladnica ukazkova ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" title="Len ukážka">
+    <div class="pohladnica-obraz">
+      <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}" preserveAspectRatio="xMidYMid meet">
+        <path d="${o.d}" fill="#0d0820" transform="translate(${m * .15} ${m * .2})"/>
+        <path d="${o.d}" fill="#b8d08f" stroke="#ffb84d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <span class="znamka">${logo()}</span>
+      <span class="pohladnica-ovca">${ovecka(o.n)}</span>
+      ${medaila ? `<span class="medaila">${medaila}</span>` : ''}
+      <span class="ukazka-peciatka">UKÁŽKA</span>
+    </div>
+    <small>Pozdrav z okresu</small>
+    <b>? ? ?</b>
+    <em>Tu bude zaujímavosť o okrese, ktorý uhádneš.</em>
+    <span>${x.pokusy}. pokus</span>
+  </div>`;
+}
 function krajovaPohladnica(kraj, hotovo, spolu) {
   const okresy = OKRESY.filter(o => o.k === kraj);
   const vsetky = okresy.map(o => o.m).join(' ');
@@ -497,7 +523,8 @@ function krajovaPohladnica(kraj, hotovo, spolu) {
 }
 function otvorPohladnice(ukazka = false) {
   const vsetky = ukazka ? ukazkoveData().pohladnice : stat.pohladnice;
-  zobrazenePohladnice = vsetky;
+  vUkazke = ukazka;
+  zobrazenePohladnice = ukazka ? [] : vsetky;
   // pre každý okres najlepšia pohľadnica (najmenej pokusov)
   const najlepsie = {};
   for (const x of vsetky) if (!najlepsie[x.okres] || x.pokusy < najlepsie[x.okres].pokusy) najlepsie[x.okres] = x;
@@ -514,8 +541,8 @@ function otvorPohladnice(ukazka = false) {
     </section>`;
   }).join('');
   otvorOkno(`Album pohľadníc ${Object.keys(najlepsie).length}/79`, `
-    ${ukazka ? '<span class="stitok-ukazka">UKÁŽKA</span>' : ''}
-    <p>Za každý uhádnutý okres dostaneš pohľadnicu. Na 1. pokus je zlatá, na 2. strieborná, na 3. bronzová. Keď zozbieraš celý kraj, dostaneš špeciálnu pohľadnicu. Klikni na pohľadnicu a ulož si ju ako obrázok.</p>
+    ${ukazka ? UKAZKA_PRUH('tvoj album') : ''}
+    <p>Za každý uhádnutý okres dostaneš pohľadnicu. Na 1. pokus je zlatá, na 2. strieborná, na 3. bronzová. Keď zozbieraš celý kraj, dostaneš špeciálnu pohľadnicu.${ukazka ? '' : ' Klikni na pohľadnicu a ulož si ju ako obrázok.'}</p>
     ${vsetky.length ? album : `<p class="prazdne">Zatiaľ žiadne. Uhádni dnešný okres a dostaneš prvú pohľadnicu.</p>`}
     ${odkazUkazky('otvorPohladnice', ukazka)}`);
 }
@@ -830,8 +857,8 @@ $('#oknoObsah').addEventListener('click', e => {
     case 'statistiky': otvorStatistiky(); break;
     case 'otvorMojuMapu': otvorMojuMapu(ukazka); break;
     case 'otvorPohladnice': otvorPohladnice(ukazka); break;
-    case 'ovecka': if (najdiOkres(b.dataset.okres)) ukazOvecku(b.dataset.okres); break;
-    case 'pohladnica': zdielajPohladnicu(Number(b.dataset.index)); break;
+    case 'ovecka': if (!vUkazke && najdiOkres(b.dataset.okres)) ukazOvecku(b.dataset.okres); break;
+    case 'pohladnica': if (!vUkazke) zdielajPohladnicu(Number(b.dataset.index)); break;
   }
 });
 $('#okno').onclick = e => { if (e.target.id === 'okno') zatvorOkno(); };

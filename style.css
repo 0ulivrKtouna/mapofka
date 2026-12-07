@@ -423,3 +423,10 @@ button.ohrada-ovca:hover { transform: translateY(-3px); }
 .najdena-ovca span { font-size: 13px; color: var(--tlmeny); }
 .pohladnica-ovca { position: absolute; left: 4px; bottom: 2px; }
 .pohladnica-ovca .ovecka { height: 34px; width: auto; display: block; filter: drop-shadow(1px 0 0 #0d0820) drop-shadow(-1px 0 0 #0d0820) drop-shadow(0 1px 0 #0d0820) drop-shadow(0 -1px 0 #0d0820); }
+
+/* ukážka v Ohrade a albume */
+.ukazka-pruh { border: 3px dashed var(--cervena); background: rgba(224,72,62,.12); padding: 8px 10px; margin-bottom: 12px; }
+.ukazka-pruh .stitok-ukazka { margin-bottom: 4px; }
+.ukazka-pruh p { margin: 0; font-size: 13.5px; }
+.pohladnica.ukazkova { cursor: default; }
+.ukazka-peciatka { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-14deg); font-family: var(--pixel); font-size: 20px; color: var(--cervena) !important; border: 3px solid var(--cervena); padding: 0 8px; background: rgba(244,234,210,.75); letter-spacing: 1px; pointer-events: none; }
