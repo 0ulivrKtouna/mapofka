@@ -1,0 +1,11 @@
+# Nastavenie pre Netlify: hra je obyčajná statická stránka, nič sa nezostavuje.
+[build]
+  publish = "."
+  command = ""
+
+# Pomocné súbory, ktoré nemajú byť verejné
+[[redirects]]
+  from = "/zoznam-oviec.html"
+  to = "/"
+  status = 302
+  force = true

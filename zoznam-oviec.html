@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAPOFKA – zoznam 79 oviečok</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #0d0820; color: #f4ead2; font-family: Rubik, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-family: 'Pixelify Sans'; color: #ffb84d; text-shadow: 3px 3px 0 #e0483e; margin: 0 0 6px; }
+  p.uvod { color: #d9cdf2; line-height: 1.5; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 10px 0 18px; }
+  .stav { font-family: 'Pixelify Sans'; font-size: 12px; padding: 2px 7px; border: 2px solid #0d0820; white-space: nowrap; }
+  .ok { background: #4a8f4f; color: #f4ead2; } .over { background: #ffb84d; color: #0d0820; }
+  h2 { font-family: 'Pixelify Sans'; color: #ffb84d; border-bottom: 3px solid #3d2a70; padding-bottom: 4px; margin-top: 28px; }
+  .riadok { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: start; background: #1a1033; border: 3px solid #3d2a70; box-shadow: 0 5px 0 #0d0820; padding: 10px; margin-bottom: 12px; }
+  .obr { background: #2f6a3a; border: 2px solid #0d0820; padding: 4px; }
+  .obr svg { width: 100%; height: auto; display: block; }
+  .meno { font-family: 'Pixelify Sans'; font-size: 20px; color: #ffb84d; }
+  .okres { color: #d9cdf2; font-size: 14px; }
+  .dizajn { font-size: 13px; color: #d9cdf2; margin: 4px 0; }
+  .dizajn b { color: #f4ead2; }
+  .fakt { font-size: 15px; line-height: 1.45; margin: 4px 0 6px; }
+  .cislo { font-family: 'Pixelify Sans'; color: #8a7fb0; font-size: 14px; }
+  @media (min-width: 760px) { .zoznam { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>79 bačových oviečok</h1>
+  <p class="uvod">Každý okres má jednu ovečku. Ovečka má meno a doplnok podľa toho, čím je okres známy, a k nej patrí zaujímavosť, ktorá sa ukáže po hre a na pohľadnici. Vlna má jemne inú farbu podľa kraja. Pri každej zaujímavosti je stav overenia.</p>
+  <div class="legenda"><span><span class="stav ok">OVERENÉ</span> potvrdené z internetového zdroja</span><span><span class="stav over">NA OVERENIE</span> ešte overujem</span></div>
+  <div id="zoznam"></div>
+</main>
+<script src="okresy.js"></script>
+<script src="ikonky.js"></script>
+<script src="ovce.js"></script>
+<script src="fakty.js"></script>
+<script src="overenie.js"></script>
+<script src="zoznam-oviec.js"></script>
+</body>
+</html>
