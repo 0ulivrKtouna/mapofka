@@ -9,8 +9,7 @@ const KLUC_STAT = 'mapofka-stat';
 const KLUC_VITANIE = 'mapofka-videl-navod';
 const NAPOVEDY = [
   { po: 2, typ: 'kraj',    nazov: 'Kraj' },
-  { po: 3, typ: 'pismeno', nazov: 'Prvé písmeno' },
-  { po: 4, typ: 'kruh',    nazov: 'Kruh na mape' },
+  { po: 4, typ: 'pismeno', nazov: 'Prvé písmeno' },
 ];
 const TEMY = ['Týždeň hradov', 'Týždeň hôr', 'Týždeň riek', 'Týždeň jaskýň', 'Týždeň kúpeľov', 'Týždeň salašov'];
 const SMERY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'];
@@ -52,18 +51,40 @@ function mulberry32(a) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-const PORADIE = (() => {
-  const r = mulberry32(79079), p = OKRESY.map((_, i) => i);
+// Poradie okresov: každých 79 dní (jeden "cyklus") sa okresy zamiešajú nanovo,
+// takže každý okres príde raz za cyklus, ale v inom poradí. Zamiešanie má pevné
+// semienko (číslo cyklu), preto majú všetci hráči v ten istý deň ten istý okres.
+// Cykly 0 až 4 (do 30.1.2027) používajú pôvodné poradie, aby sa nezmenil okres
+// v deň, keď sa nová verzia nahrá.
+const POVODNE_CYKLY = 4;
+function zamiesaj(semienko) {
+  const r = mulberry32(semienko), p = OKRESY.map((_, i) => i);
   for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
   return p;
-})();
+}
+const PORADIA = new Map();
+function poradieCyklu(c) {
+  if (c <= POVODNE_CYKLY) return zamiesaj(79079);
+  if (!PORADIA.has(c)) {
+    const p = zamiesaj(79079 + c * 7919);
+    // aby na seba nenadväzoval ten istý okres (koniec cyklu → začiatok ďalšieho)
+    const pred = poradieCyklu(c - 1);
+    if (p[0] === pred[pred.length - 1]) [p[0], p[1]] = [p[1], p[0]];
+    PORADIA.set(c, p);
+  }
+  return PORADIA.get(c);
+}
+function okresDna(den) {
+  const n = OKRESY.length, c = Math.floor((den - 1) / n);
+  return OKRESY[poradieCyklu(c)[(den - 1) - c * n]];
+}
 
 function cisloDna(d = new Date()) {
   const dnes = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.round((dnes - START) / 86400000) + 1;
 }
 const DEN = cisloDna();
-const CIEL_DNA = OKRESY[PORADIE[((DEN - 1) % OKRESY.length + OKRESY.length) % OKRESY.length]];
+const CIEL_DNA = okresDna(DEN);
 let CIEL = CIEL_DNA;
 let rezim = 'den';        // 'den' = denná hra, 'trening' = neobmedzená
 let semienkoTrening = 1;
@@ -280,31 +301,26 @@ function vykresliHru(novyTip = false) {
   $$('.seria-cislo').forEach(e => e.textContent = aktualnaSeria());
 }
 
-let mapaOtvorena = false;
 function vykresliNapovedy() {
   const zle = stav.tipy.filter(t => t !== CIEL.n).length;
   const box = $('#napovedy');
   box.innerHTML = '';
+  // úvodná nápoveda: vidno ju hneď od začiatku (textContent, nie innerHTML)
+  $('#napovedaStartText').textContent = uvodnaNapoveda(CIEL.n);
   for (const n of NAPOVEDY) {
     const odomknuta = zle >= n.po || stav.koniec;
-    const el = document.createElement(n.typ === 'kruh' && odomknuta ? 'button' : 'span');
-    el.className = 'napoveda' + (odomknuta ? ' odomknuta' : '') + (n.typ === 'kruh' && mapaOtvorena ? ' aktivna' : '');
+    const el = document.createElement('span');
+    el.className = 'napoveda' + (odomknuta ? ' odomknuta' : '');
     if (!odomknuta) {
       el.innerHTML = `${ikonka('zamok')}${n.nazov} <small>po ${n.po}. tipe</small>`;
     } else if (n.typ === 'kraj') {
       el.innerHTML = `${ikonka('odomknute')}${CIEL.k} kraj`;
-    } else if (n.typ === 'pismeno') {
-      el.innerHTML = `${ikonka('odomknute')}Začína na ${CIEL.n[0]}`;
     } else {
-      el.innerHTML = `${ikonka('mapa')}${mapaOtvorena ? 'Skryť mapu' : 'Kruh na mape'}`;
-      el.type = 'button';
-      el.onclick = () => { mapaOtvorena = !mapaOtvorena; vykresliNapovedy(); };
+      el.innerHTML = `${ikonka('odomknute')}Začína na ${CIEL.n[0]}`;
     }
     box.appendChild(el);
   }
-  const kruhOdomknuty = zle >= NAPOVEDY[2].po || stav.koniec;
-  $('#miniMapaPanel').hidden = !(kruhOdomknuty && mapaOtvorena);
-  if (kruhOdomknuty && mapaOtvorena) mapaSlovenska($('#miniMapa'), { kruh: kruhNapovedy() });
+  $('#miniMapaPanel').hidden = true;
 }
 
 // ---------- tipovanie ----------
@@ -394,30 +410,7 @@ function otvorStatistiky() {
     ${stavDna.koniec ? `<p style="margin-top:14px"></p><button class="btn btn-velke" style="font-size:22px" data-akcia="zdielaj"><span data-ikonka="zdielat"></span>ZDIEĽAŤ</button>` : ''}`);
 }
 
-function otvorPomoc() {
-  otvorOkno('Ako hrať', `
-    <p>Bačovi sa rozutekali ovce po celom Slovensku. V každom zo 79 okresov sa schovala jedna. Každý deň sa hľadá ovečka v jednom tajnom okrese. Uvidíš len jeho obrys.</p>
-    <ul class="kroky">
-      <li><b class="n">1</b><span>Napíš názov okresu a stlač TIPNÚŤ. Máš 6 pokusov.</span></li>
-      <li><b class="n">2</b><span>Ukážem ti vzdialenosť, smer šípkou a percento blízkosti. Čím jantárovejšie, tým bližšie.</span></li>
-      <li><b class="n">3</b><span>Po zlých tipoch sa odomknú nápovedy: kraj, prvé písmeno a kruh na mape.</span></li>
-      <li><b class="n">4</b><span>Keď okres uhádneš, ovečka sa vráti do ohrady a dostaneš pohľadnicu. Zbieraj všetkých 79!</span></li>
-      <li><b class="n">5</b><span>Hraj každý deň a buduj sériu. Výsledok môžeš zdieľať.</span></li>
-    </ul>
-    <h3>Príklad</h3>
-    <ol class="tipy" id="ukazkaTipov"></ol>
-    <p style="margin-top:10px;color:#d9cdf2;font-size:14px">Tajný okres je 120 km na severovýchod od Trnavy.</p>
-    <button class="btn btn-velke" style="font-size:22px;margin-top:6px" data-akcia="zatvor">IDEM NA TO</button>`);
-  // ukážkový riadok
-  const li = document.createElement('li');
-  li.className = 'tip';
-  const t = .55, mix = (a, b) => Math.round(a + (b - a) * t * t);
-  li.innerHTML = `<span class="tip-meno">Trnava</span><span class="tip-km">120 km</span>
-    <span class="tip-smer">${ikonka('sipkaSikma')}</span>
-    <span class="tip-pct" style="background:rgb(${mix(0x3d, 0xff)},${mix(0x2a, 0xb8)},${mix(0x70, 0x4d)})">72%</span>`;
-  $('#ukazkaTipov').appendChild(li);
-  lsSet(KLUC_VITANIE, '1');
-}
+function otvorPomoc() { otvorSprievodcu(); }
 
 // Ukážkové dáta: ako bude vyzerať mapa a pohľadnice po čase hrania (nič sa neukladá).
 function ukazkoveData() {

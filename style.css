@@ -430,3 +430,155 @@ button.ohrada-ovca:hover { transform: translateY(-3px); }
 .ukazka-pruh p { margin: 0; font-size: 13.5px; }
 .pohladnica.ukazkova { cursor: default; }
 .ukazka-peciatka { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-14deg); font-family: var(--pixel); font-size: 20px; color: var(--cervena) !important; border: 3px solid var(--cervena); padding: 0 8px; background: rgba(244,234,210,.75); letter-spacing: 1px; pointer-events: none; }
+
+/* ----- úvodná nápoveda (pred prvým tipom) ----- */
+.napoveda-start { order: 2; padding: 10px 12px; background: var(--fialova); animation: vyskoc .3s steps(3); }
+.napoveda-start-stitok {
+  display: inline-block; font-family: var(--pixel); font-size: 13px; letter-spacing: 1px;
+  background: var(--jantar); color: var(--tmava); padding: 2px 7px; margin-bottom: 6px;
+  box-shadow: 0 3px 0 #a8571a;
+}
+.napoveda-start p { font-size: 15px; line-height: 1.35; color: var(--text); }
+
+/* ===== SPRIEVODCA "Ako hrať" (5 posúvacích krokov) ===== */
+.sp-pozadie { position: fixed; inset: 0; z-index: 30; background: rgba(13,8,32,.85); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.sp-okno { position: relative; width: 100%; max-width: 400px; overflow: hidden; padding: 14px 0 12px; background: var(--fialova); display: flex; flex-direction: column; align-items: center; }
+.sp-zavri { position: absolute; top: 10px; right: 10px; z-index: 2; }
+.sp-pas { display: flex; width: 100%; transition: transform .35s steps(6); }
+.sp-slajd { flex: 0 0 100%; display: flex; flex-direction: column; align-items: center; padding: 0 16px; min-height: 350px; }
+.sp-krok { font-family: var(--pixel); font-size: 14px; color: var(--tlmeny); align-self: flex-start; }
+.sp-nadpis { font-family: var(--pixel); font-weight: 700; font-size: 27px; padding: 0 30px; color: var(--jantar); text-shadow: 0 3px 0 var(--tmava); margin: 4px 0 10px; text-align: center; }
+.sp-pod { font-size: 15px; color: var(--tlmeny); text-align: center; margin-top: auto; padding-top: 10px; }
+.sp-scena { position: relative; width: 100%; }
+.sp-bodky { display: flex; gap: 8px; margin: 10px 0 12px; }
+.sp-bodka { width: 12px; height: 12px; background: var(--okraj); border: 2px solid var(--tmava); padding: 0; }
+.sp-bodka.aktivna { background: var(--jantar); width: 26px; }
+.sp-dalej { width: calc(100% - 32px); font-size: 24px; }
+.aktivny * { animation-play-state: running; }
+
+/* 1: príbeh */
+.sp-pribeh { height: 150px; background: linear-gradient(#221544 0 70%, #2f6a3a 70% 100%); border: 3px solid var(--okraj); overflow: hidden; }
+.sp-baca { position: absolute; left: 12px; bottom: 14px; }
+.sp-baca .px { height: 96px; }
+.sp-ovca { position: absolute; bottom: 16px; }
+.sp-ovca .px { height: 30px; }
+.sp-ovca-0 { left: 96px; } .sp-ovca-1 { left: 130px; bottom: 34px; } .sp-ovca-2 { left: 160px; } .sp-ovca-3 { left: 190px; bottom: 30px; }
+.sp-vlk { position: absolute; right: -90px; bottom: 14px; }
+.sp-vlk .px { height: 40px; }
+.aktivny .sp-vlk { animation: vlkBezi 1.2s steps(8) .3s forwards; }
+.aktivny .sp-ovca { animation: ovcaUtek 1s steps(6) 1.2s forwards; }
+.aktivny .sp-ovca-0 { --dx: -40px; --dy: -150px; }
+.aktivny .sp-ovca-1 { --dx: 60px;  --dy: -170px; animation-delay: 1.3s; }
+.aktivny .sp-ovca-2 { --dx: 200px; --dy: -140px; animation-delay: 1.25s; }
+.aktivny .sp-ovca-3 { --dx: 260px; --dy: -60px;  animation-delay: 1.35s; }
+.aktivny .sp-baca { animation: bacaLeka .3s steps(2) 1.2s 4; }
+@keyframes vlkBezi { to { transform: translateX(-200px); } }
+@keyframes ovcaUtek { 50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .7)); } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes bacaLeka { 50% { transform: translateY(-6px); } }
+.sp-mapa { width: 100%; height: auto; margin-top: 12px; }
+.sp-mapa path { fill: #221544; stroke: #3d2a70; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.aktivny .sp-svieti { animation: okresSvieti .2s steps(1) forwards; }
+@keyframes okresSvieti { to { fill: #ffb84d; stroke: #a8571a; } }
+
+/* 2: obrys */
+.sp-obrys-obal { display: flex; justify-content: center; padding: 10px 0; }
+.sp-obrys { width: 230px; height: 230px; }
+.sp-obrys-vypln { fill: #b8d08f; opacity: 0; }
+.sp-obrys-ciara { fill: none; stroke: #ffb84d; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.aktivny .sp-obrys-ciara { animation: kresli 1.6s steps(16) .2s forwards; }
+.aktivny .sp-obrys-vypln { animation: objav .3s steps(3) 1.8s forwards; }
+@keyframes kresli { to { stroke-dashoffset: 0; } }
+@keyframes objav { to { opacity: 1; } }
+.sp-otaznik { position: absolute; right: 30px; top: 6px; font-family: var(--pixel); font-weight: 700; font-size: 54px; color: var(--cervena, #e0483e); text-shadow: 0 4px 0 var(--tmava); opacity: 0; }
+.aktivny .sp-otaznik { animation: objav .1s 2.1s forwards, hop .6s steps(2) 2.2s infinite; }
+@keyframes hop { 50% { transform: translateY(-8px); } }
+
+/* 3: tip */
+.sp-tip { padding-top: 6px; }
+.sp-pole { display: flex; align-items: center; height: 46px; padding: 0 12px; background: var(--text); color: var(--tmava); border: 3px solid var(--tmava); font-size: 18px; font-weight: 500; }
+.sp-pisanie { display: inline-block; overflow: hidden; white-space: nowrap; width: 0; }
+.aktivny .sp-pisanie { animation: pis 1s steps(6) .3s forwards; }
+@keyframes pis { to { width: 6.2ch; } }
+.sp-kurzor { width: 3px; height: 22px; background: var(--tmava); margin-left: 2px; animation: blik .6s steps(1) infinite; }
+@keyframes blik { 50% { opacity: 0; } }
+.sp-tipy { margin-top: 12px; }
+.sp-riadok { opacity: 0; }
+.aktivny .sp-riadok-1 { animation: vyskoc .25s steps(3) 1.5s forwards; }
+.aktivny .sp-riadok-2 { animation: vyskoc .25s steps(3) 2.4s forwards; }
+.aktivny .sp-riadok-3 { animation: vyskoc .25s steps(3) 3.2s forwards; }
+.sp-legenda { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-family: var(--pixel); font-size: 14px; color: var(--tlmeny); }
+.sp-prechod { flex: 1; height: 14px; border: 2px solid var(--tmava); background: linear-gradient(90deg, #3d2a70, #7a6080, #ffb84d); }
+
+/* 4: nápovedy */
+.sp-napovedy { padding-top: 24px; display: flex; flex-direction: column; gap: 26px; }
+.sp-nap-0 { opacity: 0; order: 0; }
+.sp-zamky { order: 1; }
+.aktivny .sp-nap-0 { animation: vyskoc .3s steps(3) .3s forwards; }
+.sp-zamky { display: flex; gap: 10px; justify-content: center; }
+.sp-zamky .napoveda { font-size: 18px; padding: 12px 14px; }
+.sp-zamky .napoveda { position: relative; }
+.sp-otvor { position: absolute; left: 12px; opacity: 0; }
+.aktivny .sp-nap-1 { animation: odomkni .5s steps(4) 1.3s forwards; }
+.aktivny .sp-nap-2 { animation: odomkni .5s steps(4) 2.3s forwards; }
+.aktivny .sp-nap-1 .sp-zamok { animation: skry 0s 1.8s forwards; }
+.aktivny .sp-nap-1 .sp-otvor { animation: objav 0s 1.8s forwards; }
+.aktivny .sp-nap-2 .sp-zamok { animation: skry 0s 2.8s forwards; }
+.aktivny .sp-nap-2 .sp-otvor { animation: objav 0s 2.8s forwards; }
+@keyframes odomkni {
+  25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); }
+  to { background: var(--text); color: var(--tmava); border: 3px solid var(--tmava); box-shadow: 0 4px 0 var(--tmava); }
+}
+@keyframes skry { to { opacity: 0; } }
+
+/* 5: domov */
+.sp-domov { height: 200px; }
+.sp-plot { position: absolute; right: 10px; top: 46px; z-index: 2; }
+.sp-plot .px { height: 80px; }
+.sp-ovca-skok { position: absolute; left: 6px; top: 66px; z-index: 1; }
+.sp-ovca-skok .px { height: 54px; }
+.aktivny .sp-ovca-skok { animation: skokDomov 1.4s steps(10) .3s forwards; }
+@keyframes skokDomov {
+  0% { transform: translate(0, 0); } 30% { transform: translate(70px, -10px); }
+  60% { transform: translate(130px, -60px); } 100% { transform: translate(210px, 6px); }
+}
+.sp-odmeny { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 14px; }
+.sp-odmena { opacity: 0; color: var(--jantar); }
+.aktivny .sp-odmena-1 { animation: vyskoc .3s steps(3) 1.8s forwards; }
+.aktivny .sp-odmena-2 { animation: vyskoc .3s steps(3) 2.2s forwards; }
+.sp-seria::after { content: '1'; }
+.aktivny .sp-seria::after { animation: seria 1.2s steps(1) 2.5s forwards; }
+@keyframes seria { 0% { content: '2'; } 50% { content: '3'; } 100% { content: '3'; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-pozadie * { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; }
+}
+
+/* Bača rozpráva: bublina pod každým krokom */
+.sp-pod { display: none; }
+.sp-rec { display: flex; align-items: flex-end; gap: 6px; width: 100%; margin-top: auto; padding-top: 12px; }
+.sp-rozpravac { flex: 0 0 auto; }
+.sp-rozpravac .px { height: 78px; display: block; }
+.sp-usta { opacity: 0; }
+.hovori .sp-usta { animation: usta .18s steps(1) infinite; }
+.hovori .sp-rozpravac { animation: bacaKyva .36s steps(1) infinite; }
+@keyframes usta { 50% { opacity: 1; } }
+@keyframes bacaKyva { 50% { transform: translateY(-2px); } }
+.sp-bublina { position: relative; flex: 1; margin: 0 0 22px; min-height: 52px; padding: 8px 10px; background: var(--text); color: var(--tmava); border: 3px solid var(--tmava); box-shadow: 0 4px 0 var(--tmava); font-size: 15px; font-weight: 500; line-height: 1.3; }
+.sp-bublina::before { content: ''; position: absolute; left: -12px; bottom: 10px; width: 9px; height: 9px; background: var(--text); border: 3px solid var(--tmava); border-right: 0; border-top: 0; transform: skewY(-35deg); }
+.aktivny .sp-bublina { animation: vyskoc .2s steps(2); }
+
+/* 1: salaš */
+.sp-salas .sp-chata { position: absolute; left: 50%; bottom: 20px; transform: translateX(-60%); }
+.sp-salas .sp-chata .px { height: 92px; }
+.sp-slnko { position: absolute; right: 18px; top: 12px; }
+.sp-slnko .px { height: 30px; }
+.aktivny .sp-slnko { animation: hop 1.2s steps(2) infinite; }
+.sp-dym { position: absolute; left: calc(50% + 2px); top: 4px; width: 8px; height: 8px; background: var(--tlmeny); opacity: 0; }
+.aktivny .sp-dym { animation: dym 1.6s steps(4) infinite; }
+@keyframes dym { 0% { opacity: .8; transform: translate(0, 18px); } 100% { opacity: 0; transform: translate(10px, -10px); } }
+.sp-pase { position: absolute; bottom: 12px; }
+.sp-pase .px { height: 26px; }
+.sp-pase-0 { left: 14px; } .sp-pase-1 { left: 58px; bottom: 26px; } .sp-pase-2 { right: 26px; }
+.aktivny .sp-pase { animation: pase .8s steps(1) infinite; }
+.aktivny .sp-pase-1 { animation-delay: .3s; } .aktivny .sp-pase-2 { animation-delay: .5s; }
+@keyframes pase { 50% { transform: translateY(2px); } }
