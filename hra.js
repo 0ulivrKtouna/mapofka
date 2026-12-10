@@ -10,12 +10,13 @@ const KLUC_VITANIE = 'mapofka-videl-navod';
 const NAPOVEDY = [
   { po: 2, typ: 'kraj',    nazov: 'Kraj' },
   { po: 3, typ: 'hadanka', nazov: 'Hádanka' },
+  { po: 4, typ: 'vyber',   nazov: 'Výber z kraja' },
 ];
 // Úrovne: čo vidno okolo obrysu a koľkokrát sa násobia body.
 const UROVNE = {
-  lahka:   { nazov: 'ĽAHKÁ',   nasobok: 1, popis: 'susedia s menami' },
-  stredna: { nazov: 'STREDNÁ', nasobok: 2, popis: 'susedia bez mien' },
-  tazka:   { nazov: 'ŤAŽKÁ',   nasobok: 3, popis: 'iba obrys' },
+  lahka:   { nazov: 'ĽAHKÁ',   nasobok: 1, popis: 'susedia s menami', ovca: 'Trávka', vlna: '#b8d08f', tien: '#8fae6a' },
+  stredna: { nazov: 'STREDNÁ', nasobok: 2, popis: 'susedia bez mien', ovca: 'Medulienka', vlna: '#ffb84d', tien: '#d98a2b' },
+  tazka:   { nazov: 'ŤAŽKÁ',   nasobok: 3, popis: 'iba obrys', ovca: 'Ohnivka', vlna: '#e0483e', tien: '#a8302a' },
 };
 const KLUC_UROVEN = 'mapofka-uroven';
 const bodyZa = (pokusy, uroven) => (MAX_POKUSOV + 1 - pokusy) * UROVNE[uroven].nasobok;
@@ -307,7 +308,7 @@ function vykresliHru(novyTip = false) {
   }
   vykresliNapovedy();
   vykresliUrovne();
-  const vyberZKraja = !stav.koniec && zleTipy() >= NAPOVEDY[0].po;
+  const vyberZKraja = !stav.koniec && zleTipy() >= NAPOVEDY.find(n => n.typ === 'vyber').po;
   $('#tipForma').hidden = stav.koniec || vyberZKraja;
   $('#vyberKraja').hidden = !vyberZKraja;
   if (vyberZKraja) vykresliVyberKraja();
@@ -356,6 +357,8 @@ function vykresliNapovedy() {
       el.innerHTML = `${ikonka('zamok')}${n.nazov} <small>po ${n.po}. tipe</small>`;
     } else if (n.typ === 'kraj') {
       el.innerHTML = `${ikonka('odomknute')}${CIEL.k} kraj`;
+    } else if (n.typ === 'vyber') {
+      el.innerHTML = `${ikonka('odomknute')}Vyberáš už len z kraja`;
     } else {
       el.innerHTML = `${ikonka('odomknute')}<span><small>HÁDANKA</small></span>`;
       el.append(document.createTextNode(HADANKY[CIEL.n] || ''));
@@ -366,20 +369,34 @@ function vykresliNapovedy() {
 }
 
 // ---------- úrovne ----------
+// výber úrovne = výber ovečky: farba vlny ukazuje úroveň
+function ovcaUrovne(u) { return pixelSvg(OVCA, 'ovca-urovne', Object.assign({}, FARBY, { W: UROVNE[u].vlna, V: UROVNE[u].tien })); }
+function vytvorOvceUrovni() {
+  $('#urovne').innerHTML = Object.entries(UROVNE).map(([k, u]) => `
+    <button type="button" class="uroven" data-uroven="${k}" title="${u.popis}">
+      <span class="uroven-meno"><b>${u.ovca}</b><small>${u.nazov}</small></span>
+      ${ovcaUrovne(k)}
+      <i>body ×${u.nasobok}</i>
+      <span class="uroven-popis">${u.popis}</span>
+    </button>`).join('');
+}
 function vykresliUrovne() {
-  const mozeMenit = !stav.koniec && stav.tipy.length === 0;
-  $('#urovne').hidden = !mozeMenit;
-  $('#urovenStitok').hidden = mozeMenit;   // počas výberu je úroveň vidno na tlačidlách
-  $$('#urovne [data-uroven]').forEach(b => b.classList.toggle('aktivna', b.dataset.uroven === stav.uroven));
-  $('#urovenStitok').textContent = `${UROVNE[stav.uroven].nazov} ×${UROVNE[stav.uroven].nasobok}`;
+  if (!$('#urovne .ovca-urovne')) vytvorOvceUrovni();
+  // výber je na úvodnej obrazovke; dennú hru po 1. tipe už zmeniť nejde
+  const zamknuta = stavDna.koniec || stavDna.tipy.length > 0;
+  const zvolena = zamknuta ? stavDna.uroven : poslednaUroven();
+  $$('#urovne [data-uroven]').forEach(b => { b.classList.toggle('aktivna', b.dataset.uroven === zvolena); b.disabled = zamknuta && b.dataset.uroven !== zvolena; });
+  $('#urovne').classList.toggle('zamknute', zamknuta);
+  $('#urovenStitok').innerHTML = `${ovcaUrovne(stav.uroven)}×${UROVNE[stav.uroven].nasobok}`;
+  $('#urovenStitok').title = `${UROVNE[stav.uroven].ovca}: ${UROVNE[stav.uroven].nazov} úroveň, body ×${UROVNE[stav.uroven].nasobok}`;
 }
 function zvolUroven(u) {
-  if (!UROVNE[u] || stav.koniec || stav.tipy.length) return;
-  stav.uroven = u;
+  if (!UROVNE[u] || stavDna.koniec || stavDna.tipy.length) return;
   lsSet(KLUC_UROVEN, u);
-  if (rezim === 'den') uloz(KLUC_STAV, stav);
+  stavDna.uroven = u;
+  uloz(KLUC_STAV, stavDna);
   zvuk('klik');
-  kresliObrys(); vykresliUrovne();
+  vykresliUrovne();
 }
 
 // ---------- výber z okresov kraja (po odomknutí kraja) ----------
@@ -678,6 +695,7 @@ function vykresliUvod() {
     : stavDna.tipy.length ? `Rozohraté: pokus ${stavDna.tipy.length + 1}/${MAX_POKUSOV}.` : 'Ovečka sa schovala v jednom z 79 okresov. Nájdi ju na 6 pokusov.';
   $('#btnHrat').firstChild.textContent = stavDna.koniec ? 'VÝSLEDOK ' : stavDna.tipy.length ? 'POKRAČOVAŤ ' : 'HRAŤ ';
   $('#bublinaUvod').textContent = naladaBaca(s);
+  vykresliUrovne();
   $$('#uvod [data-baca] .baca').forEach(b => { b.classList.remove('nalada-0', 'nalada-1', 'nalada-2', 'nalada-3'); b.classList.add('nalada-' + (s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0)); });
   if (typeof aktualizujOdpocet === 'function' && stavDna.koniec) aktualizujOdpocet();
 }

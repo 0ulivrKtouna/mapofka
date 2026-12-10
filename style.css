@@ -586,7 +586,7 @@ button.ohrada-ovca:hover { transform: translateY(-3px); }
 /* ===== úrovne, body, výber z kraja, hádanka, cvičná mapa ===== */
 .otazka-vpravo { display: flex; align-items: center; gap: 6px; }
 .uroven-stitok { font-family: var(--pixel); font-size: 13px; color: var(--tlmeny); border: 2px solid var(--okraj); padding: 3px 6px; background: var(--tmava); white-space: nowrap; }
-.urovne { order: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.urovne { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .uroven {
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px 6px;
   background: var(--fialova); color: var(--tlmeny); border: 3px solid var(--okraj); box-shadow: 0 5px 0 var(--tmava);
@@ -630,3 +630,24 @@ button.ohrada-ovca:hover { transform: translateY(-3px); }
 .cvicna-legenda { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; color: var(--tlmeny); }
 .cvicna-legenda i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--tmava); }
 .pokusy { white-space: nowrap; }
+.urovne-uvod { margin-bottom: 4px; }
+.urovne.zamknute .uroven:disabled { opacity: .35; cursor: default; transform: none; }
+
+/* výber úrovne ako výber ovečky */
+.urovne-nadpis { font-family: var(--pixel); font-size: 16px; text-align: center; color: var(--text); text-shadow: 2px 2px 0 var(--tmava); margin-bottom: -6px; }
+.uroven { gap: 2px; padding: 6px 4px 7px; }
+.uroven-meno { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.uroven-meno b { font-family: var(--pixel); font-size: 16px; letter-spacing: 0; color: var(--text); }
+.uroven-meno small { font-family: var(--pixel); font-size: 12px; letter-spacing: 1px; color: var(--tlmeny); }
+.ovca-urovne { height: 40px; margin: 4px 0 2px; }
+.uroven-popis { font-size: 10.5px; line-height: 1.15; color: var(--tlmeny); }
+.uroven.aktivna .uroven-meno b, .uroven.aktivna .uroven-meno small, .uroven.aktivna .uroven-popis { color: var(--tmava); }
+.uroven.aktivna .ovca-urovne { animation: ovca-hop .6s steps(3) infinite alternate; }
+@keyframes ovca-hop { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.uroven.aktivna { background: var(--fialova2); border-color: var(--jantar); box-shadow: 0 5px 0 var(--jantar-tien); }
+.uroven.aktivna .uroven-meno b { color: var(--jantar); }
+.uroven.aktivna .uroven-meno small, .uroven.aktivna .uroven-popis { color: var(--text); }
+.uroven.aktivna i { color: var(--jantar); }
+.uroven-meno small { font-family: var(--rubik); font-weight: 700; font-size: 11px; }
+.uroven-stitok { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; color: var(--jantar); padding: 2px 6px; }
+.uroven-stitok .ovca-urovne { height: 20px; margin: 0; }

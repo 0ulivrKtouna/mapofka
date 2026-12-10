@@ -123,6 +123,7 @@ function sprievodcaHtml() {
           <div class="sp-zamky">
             <span class="napoveda sp-nap-1"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Kraj <small>2. tip</small></span>
             <span class="napoveda sp-nap-2"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Hádanka <small>3. tip</small></span>
+            <span class="napoveda sp-nap-2"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Výber z kraja <small>4. tip</small></span>
           </div>
         </div>`,
     },
