@@ -7,7 +7,7 @@
   <title>MAPOFKA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="logo-32.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
@@ -25,6 +25,7 @@
           <div class="seria panel-maly" title="Séria">
             <span data-ikonka="ohen"></span>
             <span><b class="seria-cislo">0</b> <span class="seria-slovo">dní</span></span>
+            <span class="body-lista" title="Body spolu"><span data-ikonka="minca"></span><b id="bodyLista">0</b></span>
           </div>
           <div class="lista-vpravo">
             <button class="btn-maly" id="btnMapa" title="Ohrada a moja mapa">
@@ -34,6 +35,7 @@
               <span data-ikonka="pohladnica"></span><b id="pohladnicePocet">0</b>
             </button>
             <button class="btn-maly btn-stvorec btn-zvuk" title="Zvuk zapnúť/vypnúť"><span data-ikonka="zvuk"></span></button>
+            <a class="btn-maly btn-stvorec" href="https://www.instagram.com/mapofka_sk/" target="_blank" rel="noopener noreferrer" title="MAPOFKA na Instagrame" aria-label="MAPOFKA na Instagrame"><span data-ikonka="instagram"></span></a>
             <button class="btn-maly btn-stvorec" id="btnPomoc" title="Ako hrať">
               <span data-ikonka="otaznik"></span>
             </button>
@@ -47,21 +49,17 @@
 
         <div class="medzera"></div>
 
-        <div class="panel dnesna">
-          <div class="dnesna-hlava">
-            <span class="dnesna-nadpis">Dnešná cesta <b class="cislo-dna">#1</b></span>
-            <span class="stitok-tema" id="tema">Týždeň hradov</span>
-          </div>
-          <p class="dnesna-stav" id="dnesnaStav">Ovečka sa schovala v jednom z 79 okresov. Nájdi ju na 6 pokusov.</p>
+        <!-- Bača stojí na lúke, vedľa neho ovečka: ťuknutím na ňu sa mení úroveň -->
+        <div class="baca-riadok salas">
+          <div class="baca-obal"><span data-baca></span></div>
+          <div class="bublina" id="bublinaUvod">Dnes ideme na hrad. Len sa mi nestrať, lebo ťa pôjdem hľadať aj s ovcami.</div>
+          <div class="vyber-urovne" id="vyberUrovne"></div>
         </div>
+        <p class="dnesna-stav" id="dnesnaStav" hidden></p>
 
         <button class="btn btn-velke" id="btnHrat">HRAŤ <span class="cislo-dna">#1</span></button>
         <button class="btn btn-fialove btn-trening" id="btnTrening">TRÉNING <small>hraj koľko chceš, nič sa nepočíta</small></button>
 
-        <div class="baca-riadok">
-          <div class="baca-obal"><div class="ovca-obal"><span class="ovca-bublina" hidden>Bééé!</span><span data-ovca></span></div><span data-baca></span></div>
-          <div class="bublina" id="bublinaUvod">Dnes ideme na hrad. Len sa mi nestrať, lebo ťa pôjdem hľadať aj s ovcami.</div>
-        </div>
       </div>
     </section>
 
@@ -83,20 +81,15 @@
         </header>
 
         <div class="stlpec stlpec-vlavo">
-        <div class="panel otazka">
-          <h2>Ktorý je to okres?</h2>
-          <span class="pokusy" id="pokusy">Pokus 1/6</span>
-        </div>
-
         <div class="panel obrys-panel">
+          <h2 class="len-citacka">Ktorý je to okres?</h2>
+          <span class="obrys-stav"><span class="pokusy" id="pokusy">Pokus 1/6</span><span class="uroven-znak" id="urovenZnak"></span></span>
           <svg id="obrys" class="obrys" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"></svg>
           <span class="obrys-roh" title="Sever">S</span>
+          <span class="obrys-meno" id="obrysMeno" hidden></span>
         </div>
 
-        <div class="panel napoveda-start">
-          <span class="napoveda-start-stitok">V DNEŠNOM OKRESE</span>
-          <p id="napovedaStartText"></p>
-        </div>
+        <div class="panel rady" id="rady"></div>
 
         <form class="tip-forma" id="tipForma" autocomplete="off">
           <div class="tip-pole-obal">
@@ -106,23 +99,36 @@
           <button class="btn" type="submit">TIPNÚŤ</button>
         </form>
 
-        <div class="panel koniec" id="koniec" hidden>
-          <h2 id="koniecNadpis">Hotovo!</h2>
-          <p id="koniecText"></p>
-          <div class="najdena-ovca" id="najdenaOvca"></div>
-          <svg id="mapaVysledku" class="mapa-vysledku"></svg>
-          <div class="odpocet" id="odpocet"></div>
-          <div class="koniec-tlacidla">
-            <button class="btn" id="btnZdielat"><span data-ikonka="zdielat"></span>ZDIEĽAŤ</button>
-            <button class="btn btn-fialove" id="btnStat"><span data-ikonka="statistiky"></span>ŠTATISTIKY</button>
-            <button class="btn btn-zelene" id="btnPohladnica"><span data-ikonka="pohladnica"></span>POHĽADNICA</button>
-            <button class="btn" id="btnDalsi" hidden>ĎALŠÍ OKRES</button>
-          </div>
-        </div>
+        <button class="btn btn-fialove btn-mapa-nazvov" id="btnMapaNazvov" hidden><span data-ikonka="mapa"></span>MAPA S NÁZVAMI</button>
+
 
         </div>
 
         <div class="stlpec stlpec-vpravo">
+        <div class="panel koniec" id="koniec" hidden>
+          <div class="koniec-hlava">
+            <div><h2 id="koniecNadpis">Hotovo!</h2><p id="koniecText"></p></div>
+            <div class="koniec-body" id="koniecBody"></div>
+          </div>
+          <div class="koniec-riadok">
+            <svg id="mapaVysledku" class="mapa-vysledku"></svg>
+            <div class="najdena-ovca" id="najdenaOvca"></div>
+          </div>
+          <!-- zaujímavosť o okrese: krátko, čísla sa dajú rozbaliť -->
+          <div class="koniec-fakt" id="koniecFakt">
+            <b>Vedel si, že...</b>
+            <p id="faktText"></p>
+            <details><summary>Viac o okrese</summary><p class="fakt-cisla" id="faktCisla"></p></details>
+          </div>
+          <div class="koniec-tlacidla">
+            <button class="btn" id="btnZdielat"><span data-ikonka="zdielat"></span>ZDIEĽAŤ</button>
+            <button class="btn btn-fialove" id="btnStat" title="Štatistiky" aria-label="Štatistiky"><span data-ikonka="statistiky"></span>ŠTATISTIKY</button>
+            <button class="btn btn-zelene" id="btnPohladnica" title="Pohľadnica" aria-label="Pohľadnica"><span data-ikonka="pohladnica"></span>POHĽADNICA</button>
+            <button class="btn" id="btnDalsi" hidden>ĎALŠÍ OKRES</button>
+          </div>
+          <div class="odpocet" id="odpocet"></div>
+        </div>
+
         <div class="panel tipy-panel">
           <ol class="tipy" id="tipy"></ol>
         </div>
@@ -137,11 +143,7 @@
           <div class="bublina" id="bublinaHra">Tak čo, kamarát? Pozri na ten obrys a tipni si.</div>
         </div>
 
-        <div class="panel fakt-panel" id="faktPanel" hidden>
-          <h3>Vedel si, že...</h3>
-          <p id="faktText"></p>
-          <p class="fakt-cisla" id="faktCisla"></p>
-        </div>
+
         </div>
       </div>
     </section>
@@ -169,6 +171,7 @@
   <script src="okresy.js"></script>
   <script src="fakty.js"></script>
   <script src="napovedy-start.js"></script>
+  <script src="hadanky.js"></script>
   <script src="ikonky.js"></script>
   <script src="ovce.js"></script>
   <script src="sprievodca.js"></script>

@@ -42,6 +42,29 @@ function pixelSvg(riadky, trieda = '', paleta = FARBY) {
 }
 
 const IKONKY = {
+  minca: [
+    '..AAAA..',
+    '.AYYYYA.',
+    'AYYAAYYA',
+    'AYAYYAYA',
+    'AYAYYAYA',
+    'AYYAAYYA',
+    '.AYYYYA.',
+    '..AAAA..',
+  ],
+  instagram: [
+    '.EEEEEEEEEE.',
+    'EE........EE',
+    'E.......EE.E',
+    'E...EEEE.EEE',
+    'E..EE..EE..E',
+    'E..E....E..E',
+    'E..E....E..E',
+    'E..EE..EE..E',
+    'E...EEEE...E',
+    'EE........EE',
+    '.EEEEEEEEEE.',
+  ],
   ohen: [
     '....R.....',
     '...RR..R..',

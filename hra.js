@@ -7,10 +7,20 @@ const START = new Date(2026, 0, 1);           // deň #1
 const KLUC_STAV = 'mapofka-stav';
 const KLUC_STAT = 'mapofka-stat';
 const KLUC_VITANIE = 'mapofka-videl-navod';
+// 2. pád kraja: Nitriansky → Nitrianskeho, Žilinský → Žilinského
+const krajGen = k => k.endsWith('ý') ? k.slice(0, -1) + 'ého' : k.slice(0, -1) + 'eho';
 const NAPOVEDY = [
   { po: 2, typ: 'kraj',    nazov: 'Kraj' },
-  { po: 4, typ: 'pismeno', nazov: 'Prvé písmeno' },
+  { po: 3, typ: 'hadanka', nazov: 'Hádanka' },
+  { po: 4, typ: 'lenKraj', nazov: 'Len okresy kraja' },
 ];
+// Úrovne: vyberajú sa klikom na ovečku pred hrou, body = (7 - pokusy) x násobok.
+const UROVNE = {
+  1: { meno: 'Trávka',     nazov: 'ľahká',   velke: 'ĽAHKÁ',   farba: '#7cc46a', tien: '#3f7d3a' },
+  2: { meno: 'Medulienka', nazov: 'stredná', velke: 'STREDNÁ', farba: '#ffb84d', tien: '#c9772a' },
+  3: { meno: 'Ohnivka',    nazov: 'ťažká',   velke: 'ŤAŽKÁ',   farba: '#e0483e', tien: '#9a2c26' },
+};
+const KLUC_UROVEN = 'mapofka-uroven';
 const TEMY = ['Týždeň hradov', 'Týždeň hôr', 'Týždeň riek', 'Týždeň jaskýň', 'Týždeň kúpeľov', 'Týždeň salašov'];
 const SMERY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'];
 const SMERY_SKRATKY = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
@@ -107,7 +117,7 @@ const cislo = (v, min, max, pred = 0) => Number.isInteger(v) && v >= min && v <=
 const zoznamOkresov = (v, max = 79) => Array.isArray(v) ? [...new Set(v.filter(n => typeof n === 'string' && MENA_OKRESOV.has(n)))].slice(0, max) : [];
 function ocistiStav(h) {
   const tipy = zoznamOkresov(h.tipy, MAX_POKUSOV);
-  return { den: cislo(h.den, -100000, 100000), tipy, koniec: h.koniec === true, vyhra: h.vyhra === true && tipy.length > 0 };
+  return { den: cislo(h.den, -100000, 100000), tipy, koniec: h.koniec === true, vyhra: h.vyhra === true && tipy.length > 0, uroven: cislo(h.uroven, 1, 3, 2) };
 }
 function ocistiStat(h) {
   const rozdelenie = Array.from({ length: MAX_POKUSOV }, (_, i) => cislo(Array.isArray(h.rozdelenie) ? h.rozdelenie[i] : 0, 0, 1e6));
@@ -115,15 +125,25 @@ function ocistiStat(h) {
     .filter(x => x && MENA_OKRESOV.has(x.okres) && Number.isInteger(x.den) && Number.isInteger(x.pokusy) && x.pokusy >= 1 && x.pokusy <= MAX_POKUSOV)
     .slice(-5000).map(x => ({ den: x.den, okres: x.okres, pokusy: x.pokusy }));
   return {
-    hrane: cislo(h.hrane, 0, 1e6), vyhry: cislo(h.vyhry, 0, 1e6), seria: cislo(h.seria, 0, 1e6), maxSeria: cislo(h.maxSeria, 0, 1e6),
+    body: cislo(h.body, 0, 1e7), hrane: cislo(h.hrane, 0, 1e6), vyhry: cislo(h.vyhry, 0, 1e6), seria: cislo(h.seria, 0, 1e6), maxSeria: cislo(h.maxSeria, 0, 1e6),
     poslednaVyhra: Number.isInteger(h.poslednaVyhra) ? h.poslednaVyhra : null,
     rozdelenie, najdene: zoznamOkresov(h.najdene), pohladnice,
   };
 }
+let zvolenaUroven = cislo(Number(lsGet(KLUC_UROVEN)), 1, 3, 2);   // posledná voľba hráča
 let stav = ocistiStav(nacitaj(KLUC_STAV, { den: DEN, tipy: [], koniec: false, vyhra: false }));
-if (stav.den !== DEN) stav = { den: DEN, tipy: [], koniec: false, vyhra: false };
+if (stav.den !== DEN) stav = { den: DEN, tipy: [], koniec: false, vyhra: false, uroven: zvolenaUroven };
 let stavDna = stav;
 let stat = ocistiStat(nacitaj(KLUC_STAT, {}));
+
+// úroveň aktuálnej hry: po 1. tipe je zamknutá (uložená v stave), dovtedy platí voľba hráča
+const zamknutaUroven = (s = stav) => s.tipy.length > 0;
+const urovenHry = (s = stav) => zamknutaUroven(s) ? s.uroven : zvolenaUroven;
+const bodyZaHru = (s = stav) => s.vyhra ? (MAX_POKUSOV + 1 - s.tipy.length) * urovenHry(s) : 0;
+function ovcaUrovne(u, trieda = '') {
+  const x = UROVNE[u];
+  return pixelSvg(OVCA, 'ovca-uroven ' + trieda, Object.assign({}, FARBY, { W: x.farba, V: x.tien }));
+}
 
 function aktualnaSeria() {
   // séria platí, ak posledná výhra bola dnes alebo včera
@@ -188,7 +208,9 @@ function rozsah(cesta) {
 // Obrys okresu ako "normálna mapa": papierová výplň, vrstevnice, mriežka a jantárový okraj.
 function kresliObrys() {
   const r = rozsah(CIEL.d);
-  const okraj = Math.max(r.w, r.h) * 0.08;
+  const u = urovenHry();
+  // stredná a ľahká: väčší výrez, aby bolo vidno kúsok susedov
+  const okraj = Math.max(r.w, r.h) * (u === 3 ? 0.08 : 0.32);
   const svg = $('#obrys');
   svg.setAttribute('viewBox', `${r.x0 - okraj} ${r.y0 - okraj} ${r.w + 2 * okraj} ${r.h + 2 * okraj}`);
   const krok = Math.max(r.w, r.h) / 7;
@@ -208,13 +230,40 @@ function kresliObrys() {
         <stop offset="0" stop-color="#cfe0a8"/><stop offset=".55" stop-color="#b8d08f"/><stop offset="1" stop-color="#e9dcb4"/>
       </radialGradient>
     </defs>
-    <path d="${CIEL.d}" fill="#0d0820" transform="translate(${okraj * 0.12} ${okraj * 0.18})"/>
+    ${u < 3 ? okolieObrysu(r, okraj, u) : ''}
+    <path d="${CIEL.d}" fill="#0d0820" transform="translate(${okraj * (u === 3 ? 0.12 : 0.03)} ${okraj * (u === 3 ? 0.18 : 0.045)})"/>
     <path d="${CIEL.d}" fill="url(#teren)"/>
     <g clip-path="url(#vnutro)">
       <g fill="none" stroke="#8fae6a" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".8">${vrstevnice}</g>
       <path d="${mriezka}" stroke="#7d6a9e" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".35" fill="none"/>
     </g>
-    <path d="${CIEL.d}" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    <path d="${CIEL.d}" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    ${u === 1 ? menaSusedov(r, okraj) : ''}`;
+}
+// Susedné okresy okolo obrysu (stredná: slabo, ľahká: okresy z rovnakého kraja svetlejšie)
+function okolieObrysu(r, okraj, u) {
+  let h = '';
+  for (const o of OKRESY) {
+    if (o === CIEL) continue;
+    const q = rozsah(o.m);
+    const v = okraj * 3; // širšie, aby bol okolo obrysu súvislý pás aj na širokom paneli
+    if (q.x1 < r.x0 - v || q.x0 > r.x1 + v || q.y1 < r.y0 - v || q.y0 > r.y1 + v) continue;
+    const kraj = u === 1 && o.k === CIEL.k;
+    h += `<path d="${o.d}" fill="${kraj ? '#3a2c66' : '#1a1033'}" stroke="${kraj ? '#7d6aae' : '#3d2a70'}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+  return `<g opacity="${u === 1 ? 1 : .8}">${h}</g>`;
+}
+// Ľahká úroveň: mená susedov (popis sa drží vo výreze, aj keď je stred suseda mimo)
+function menaSusedov(r, okraj) {
+  const vel = Math.max(r.w, r.h) * 0.055;
+  return CIEL.s.map(meno => {
+    const o = najdiOkres(meno);
+    let [x, y] = projekcia(o.lat, o.lon);
+    const sirka = meno.length * vel * 0.3;
+    x = Math.min(Math.max(x, r.x0 - okraj + sirka + vel * .3), r.x1 + okraj - sirka - vel * .3);
+    y = Math.min(Math.max(y, r.y0 - okraj + vel * 1.1), r.y1 + okraj - vel * .5);
+    return `<text x="${x}" y="${y}" class="obrys-sused" font-size="${vel}" text-anchor="middle">${meno}</text>`;
+  }).join('');
 }
 
 // Mapa celého Slovenska (pre nápovedu a "Moju mapu").
@@ -266,29 +315,35 @@ function riadokTipu(meno, novy) {
 
 function vykresliHru(novyTip = false) {
   $('#pokusy').textContent = stav.koniec ? `${stav.tipy.length}/${MAX_POKUSOV}` : `Pokus ${stav.tipy.length + 1}/${MAX_POKUSOV}`;
+  const u = urovenHry();
+  $('#urovenZnak').innerHTML = `${ovcaUrovne(u)}<b>x${u}</b>`;
+  $('#urovenZnak').title = `${UROVNE[u].meno}, ${UROVNE[u].nazov} úroveň`;
+  $('#btnMapaNazvov').hidden = rezim !== 'trening';
   const ol = $('#tipy');
   ol.innerHTML = '';
   stav.tipy.forEach((m, i) => ol.appendChild(riadokTipu(m, novyTip && i === stav.tipy.length - 1)));
-  for (let i = stav.tipy.length; i < MAX_POKUSOV; i++) {
-    const li = document.createElement('li');
-    li.className = 'tip prazdny';
-    ol.appendChild(li);
-  }
+  // prázdne riadky sa nekreslia, počet pokusov ukazuje štítok na mape
+  $('.tipy-panel').hidden = !stav.tipy.length;
   vykresliNapovedy();
   $('#tipForma').hidden = stav.koniec;
   $('#koniec').hidden = !stav.koniec;
-  $('#faktPanel').hidden = !stav.koniec;
+  $('#hra').classList.toggle('hotovo', stav.koniec);
+  $('#obrysMeno').hidden = !(stav.koniec && stav.vyhra);
+  $('#obrysMeno').textContent = CIEL.n;
   $('#hraCislo').textContent = rezim === 'den' ? '#' + DEN : 'TRÉNING';
   if (stav.koniec) {
-    const zajtra = rezim === 'den' ? ' Zajtra je nová cesta.' : '';
     $('#koniecNadpis').textContent = stav.vyhra ? 'Trafil si!' : 'Tentoraz nie';
     $('#koniecText').textContent = stav.vyhra
-      ? `Okres ${CIEL.n} na ${stav.tipy.length}. pokus.${zajtra}`
-      : `Bol to okres ${CIEL.n}.${rezim === 'den' ? ' Zajtra to vyjde.' : ''}`;
+      ? `${CIEL.n} na ${stav.tipy.length}. pokus.`
+      : `Bol to okres ${CIEL.n}.`;
+    const b = bodyZaHru();
+    $('#koniecBody').innerHTML = rezim === 'den'
+      ? `<b>+${b} b</b><span>${stav.vyhra ? `${MAX_POKUSOV + 1 - stav.tipy.length} × ${u}` : 'bez bodov'}</span>`
+      : `<span>tréning,<br>bez bodov</span>`;
     mapaSlovenska($('#mapaVysledku'), { svieti: CIEL.n });
     $('#najdenaOvca').innerHTML = stav.vyhra
-      ? `${ovecka(CIEL.n, { trieda: 'velka' })}<div><small>${rezim === 'den' ? 'Našiel si ovečku!' : 'Ovečka z tréningu'}</small><b>${menoOvecky(CIEL.n)}</b><span>${rezim === 'den' ? 'Vrátila sa do ohrady.' : 'Do ohrady sa počítajú len ovečky z dennej cesty.'}</span></div>`
-      : `${ovecka(CIEL.n, { silueta: true, trieda: 'velka' })}<div><small>Ovečka ušla</small><b>Ešte sa schováva</b><span>${rezim === 'den' ? 'Keď na tento okres prídeš inokedy, nájdeš ju.' : 'Skús ďalší okres.'}</span></div>`;
+      ? `${ovecka(CIEL.n, { trieda: 'velka' })}<div><small>${rezim === 'den' ? 'Je doma!' : 'Z tréningu'}</small><b>${menoOvecky(CIEL.n)}</b></div>`
+      : `${ovecka(CIEL.n, { silueta: true, trieda: 'velka' })}<div><small>Ušla</small><b>Schováva sa</b></div>`;
     const z = zaujimavost(CIEL);
     $('#faktText').textContent = z.fakt;
     $('#faktCisla').textContent = z.cisla;
@@ -301,25 +356,21 @@ function vykresliHru(novyTip = false) {
   $$('.seria-cislo').forEach(e => e.textContent = aktualnaSeria());
 }
 
+// Všetky bačove rady v jednom paneli pod obrysom: odomknuté riadky + jeden riadok so zámkom (ďalšia rada)
 function vykresliNapovedy() {
   const zle = stav.tipy.filter(t => t !== CIEL.n).length;
-  const box = $('#napovedy');
-  box.innerHTML = '';
-  // úvodná nápoveda: vidno ju hneď od začiatku (textContent, nie innerHTML)
-  $('#napovedaStartText').textContent = uvodnaNapoveda(CIEL.n);
+  const riadok = (stitok, text) => `<div class="rada"><span class="rada-stitok">${stitok}</span><p>${text}</p></div>`;
+  let h = riadok('V OKRESE', uvodnaNapoveda(CIEL.n));
+  let dalsia = null;
   for (const n of NAPOVEDY) {
-    const odomknuta = zle >= n.po || stav.koniec;
-    const el = document.createElement('span');
-    el.className = 'napoveda' + (odomknuta ? ' odomknuta' : '');
-    if (!odomknuta) {
-      el.innerHTML = `${ikonka('zamok')}${n.nazov} <small>po ${n.po}. tipe</small>`;
-    } else if (n.typ === 'kraj') {
-      el.innerHTML = `${ikonka('odomknute')}${CIEL.k} kraj`;
-    } else {
-      el.innerHTML = `${ikonka('odomknute')}Začína na ${CIEL.n[0]}`;
-    }
-    box.appendChild(el);
+    if (!(zle >= n.po || stav.koniec)) { dalsia = dalsia || n; continue; }
+    // po 4. zlom tipe sa riadok KRAJ len doplní (netreba ďalší riadok)
+    if (n.typ === 'kraj') h += riadok('KRAJ', `${CIEL.k} kraj${lenKraj() && !stav.koniec ? '. <b>Tipuj už len tu.</b>' : ''}`);
+    else if (n.typ === 'hadanka') h += riadok('HÁDANKA', HADANKY[CIEL.n] || '');
   }
+  if (dalsia) h += `<div class="rada rada-zamknuta">${ikonka('zamok')}<p>Ďalšia rada po ${dalsia.po}. zlom tipe</p></div>`;
+  $('#rady').innerHTML = h;
+  $('#napovedy').innerHTML = '';
   $('#miniMapaPanel').hidden = true;
 }
 
@@ -329,6 +380,8 @@ function tipni(meno) {
   const o = OKRESY.find(x => bezDiakritiky(x.n) === bezDiakritiky(meno));
   if (!o) { zvuk('zle'); ovcaReaguj('zle'); return bublina(hlaskaNeznamy(meno)); }
   if (stav.tipy.includes(o.n)) { zvuk('zle'); ovcaReaguj('zle'); return bublina(`${o.n} si už skúšal. Skús iný okres.`); }
+  if (lenKraj() && o.k !== CIEL.k) { zvuk('zle'); ovcaReaguj('zle'); return bublina(`${o.n} je mimo. Ovečka je určite v ${CIEL.k.slice(0, -1)}om kraji, tipuj len tam.`); }
+  if (!stav.tipy.length) { stav.uroven = zvolenaUroven; }
   const predosly = stav.tipy.length ? najdiOkres(stav.tipy[stav.tipy.length - 1]) : null;
   stav.tipy.push(o.n);
   const spravny = o.n === CIEL.n;
@@ -351,6 +404,8 @@ function tipni(meno) {
   if (stav.koniec) setTimeout(() => $('#koniec').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
   if (stav.koniec && rezim === 'den') setTimeout(() => otvorStatistiky(), 3200);
 }
+// po 4. zlom tipe sa dá tipovať už len v kraji cieľa
+const lenKraj = () => stav.tipy.filter(t => t !== CIEL.n).length >= NAPOVEDY[2].po;
 function ukonciHru(vyhra) {
   stav.koniec = true; stav.vyhra = vyhra;
   if (rezim !== 'den') return;   // tréning sa do štatistík nepočíta
@@ -358,6 +413,7 @@ function ukonciHru(vyhra) {
   stat.hrane++;
   if (vyhra) {
     stat.vyhry++;
+    stat.body += bodyZaHru();
     stat.seria = stat.poslednaVyhra === DEN - 1 ? stat.seria + 1 : 1;
     stat.maxSeria = Math.max(stat.maxSeria, stat.seria);
     stat.poslednaVyhra = DEN;
@@ -377,7 +433,7 @@ function ukazNavrhy() {
   const q = bezDiakritiky($('#tipPole').value);
   const ul = $('#navrhy');
   if (!q) return zatvorNavrhy();
-  const zoznam = OKRESY.filter(o => bezDiakritiky(o.n).includes(q) && !stav.tipy.includes(o.n))
+  const zoznam = OKRESY.filter(o => bezDiakritiky(o.n).includes(q) && !stav.tipy.includes(o.n) && (!lenKraj() || o.k === CIEL.k))
     .sort((a, b) => bezDiakritiky(a.n).indexOf(q) - bezDiakritiky(b.n).indexOf(q)).slice(0, 6);
   if (!zoznam.length) return zatvorNavrhy();
   ul.innerHTML = zoznam.map((o, i) => `<li data-meno="${o.n}" class="${i === vybranyNavrh ? 'vybrany' : ''}">${o.n}</li>`).join('');
@@ -403,6 +459,7 @@ function otvorStatistiky() {
       <div><b>${aktualnaSeria()}</b><span>séria</span></div>
       <div><b>${stat.maxSeria}</b><span>najdlhšia</span></div>
     </div>
+    <div class="stat-body"><span>Body spolu</span><b>${stat.body} b</b></div>
     <h3>Na koľký pokus</h3>
     <div class="rozdelenie">
       ${stat.rozdelenie.map((v, i) => `<div>${i + 1}<i class="${i === dnes ? 'dnes' : ''}" style="width:${8 + v / max * 80}%">${v}</i></div>`).join('')}
@@ -425,6 +482,19 @@ const UKAZKA_PRUH = (co) => `<div class="ukazka-pruh"><span class="stitok-ukazka
 const odkazUkazky = (fn, ukazka) => `<button class="odkaz-ukazka" data-akcia="${fn}" data-ukazka="${!ukazka}">${ukazka ? 'Späť na moje dáta' : 'Pozrieť ukážku, ako to bude vyzerať'}</button>`;
 
 let ohradaNajdene = [];
+// Bača stojí nad ohradou a hovorí podľa počtu nájdených oviec
+function vetaOhrady(n) {
+  if (n === 0) return 'Prázdna ohrada. Aspoň sa tu dobre zametá.';
+  if (n <= 9) return 'Jedna je doma! Ostatné sú ešte na výlete.';
+  if (n <= 39) return 'Už je tu živo. Len kto to bude všetko kŕmiť?';
+  if (n <= 78) return 'Ohrada je plná po okraj. Budem musieť nadstaviť plot.';
+  return 'Celý kŕdeľ spolu. Idem si ľahnúť, zobuďte ma o rok.';
+}
+const VETA_NOVA_OVCA = 'Vitaj doma! Rozprávať budeš potom, najprv sa najedz.';
+const VETA_KLIK_OVCA = 'Táto prišla s pohľadnicou. Mne nikdy žiadnu nenapísala.';
+// dnes našiel novú ovečku? (len denná hra, nie ukážka)
+const novaOvcaDnes = () => stavDna.den === DEN && stavDna.vyhra && !vUkazke;
+const bacaOhradaHtml = n => `<span class="ohrada-baca">${baca()}</span><div class="bublina ohrada-bublina" id="bublinaOhrada">${novaOvcaDnes() ? VETA_NOVA_OVCA : vetaOhrady(n)}</div>`;
 function otvorMojuMapu(ukazka = false) {
   const najdene = ukazka ? ukazkoveData().najdene : stat.najdene;
   vUkazke = ukazka;
@@ -435,6 +505,7 @@ function otvorMojuMapu(ukazka = false) {
   otvorOkno(`Ohrada ${najdene.length}/79`, `
     ${ukazka ? UKAZKA_PRUH('tvoja ohrada') : ''}
     <p>Bačovi sa rozutekali ovce. V každom okrese sa schovala jedna. Každá ovečka, ktorú nájdeš, sa vráti sem do ohrady.${ukazka ? '' : ' Ťukni na ňu a dozvieš sa, odkiaľ je.'}</p>
+    <div class="ohrada-vstup">${bacaOhradaHtml(najdene.length)}</div>
     <div class="ohrada">
       ${poradie.map(o => najdene.includes(o.n)
         ? (ukazka ? `<span class="ohrada-ovca">${ovecka(o.n)}</span>` : `<button class="ohrada-ovca" data-akcia="ovecka" data-okres="${o.n}" title="${menoOvecky(o.n)} (${o.n})">${ovecka(o.n)}</button>`)
@@ -456,6 +527,7 @@ function ukazOvecku(okres) {
   const d = $('#oveckaDetail');
   d.innerHTML = `${ovecka(okres, { trieda: 'velka' })}<div><b>${menoOvecky(okres)}</b><small>z okresu ${okres}</small><p>${FAKTY[okres] || ''}</p></div>`;
   d.hidden = false;
+  const bo = $('#bublinaOhrada'); if (bo) bo.textContent = VETA_KLIK_OVCA;
   d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   zvuk('klik');
 }
@@ -507,7 +579,7 @@ function krajovaPohladnica(kraj, hotovo, spolu) {
   const vsetky = okresy.map(o => o.m).join(' ');
   const r = rozsah(vsetky), m = Math.max(r.w, r.h) * .08;
   if (hotovo < spolu) {
-    return `<div class="krajova zamknuta">${ikonka('zamok')}<span>Špeciálna pohľadnica ${kraj.slice(0, -1)}ého kraja.<br>Chýba ti ešte ${spolu - hotovo} z ${spolu} okresov.</span></div>`;
+    return `<div class="krajova zamknuta">${ikonka('zamok')}<span>Špeciálna pohľadnica ${krajGen(kraj)} kraja.<br>Chýba ti ešte ${spolu - hotovo} z ${spolu} okresov.</span></div>`;
   }
   return `<div class="krajova">
     <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}">${okresy.map(o => `<path d="${o.m}" fill="#ffb84d" stroke="#a8571a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
@@ -549,7 +621,8 @@ function textNaZdielanie() {
     const km = vzdialenostKm(o, CIEL);
     return `${Math.round(km)} km ${SMERY_SKRATKY[smerIndex(o, CIEL)]} ${percento(km)}%`;
   });
-  return `MAPOFKA #${DEN} ${vysledok}\n${riadky.join('\n')}\n${location.href.split('#')[0]}`;
+  const u = urovenHry(stav);
+  return `MAPOFKA #${DEN} ${UROVNE[u].velke} ${vysledok} +${bodyZaHru(stav)} b\n${riadky.join('\n')}\n${location.href.split('#')[0]}`;
 }
 async function zdielaj() {
   const text = textNaZdielanie();
@@ -578,15 +651,58 @@ function vykresliUvod() {
   $$('.seria-slovo').forEach(e => e.textContent = s === 1 ? 'deň' : (s >= 2 && s <= 4 ? 'dni' : 'dní'));
   $$('.cislo-dna').forEach(e => e.textContent = '#' + DEN);
   $('#mapaPocet').textContent = `${stat.najdene.length}/79`;
+  $('#bodyLista').textContent = stat.body;
   $('#pohladnicePocet').textContent = stat.pohladnice.length;
-  $('#tema').textContent = TEMY[Math.floor((DEN - 1) / 7) % TEMY.length];
   $('#dnesnaStav').textContent = stavDna.koniec
     ? (stavDna.vyhra ? `Hotovo na ${stavDna.tipy.length}. pokus. Zajtra nová cesta.` : 'Dnes to nevyšlo. Zajtra nová cesta.')
-    : stavDna.tipy.length ? `Rozohraté: pokus ${stavDna.tipy.length + 1}/${MAX_POKUSOV}.` : 'Ovečka sa schovala v jednom z 79 okresov. Nájdi ju na 6 pokusov.';
+    : stavDna.tipy.length ? `Rozohraté s ovečkou ${UROVNE[urovenHry(stavDna)].meno}: pokus ${stavDna.tipy.length + 1}/${MAX_POKUSOV}.` : '';
+  vykresliVyberUrovne();
   $('#btnHrat').firstChild.textContent = stavDna.koniec ? 'VÝSLEDOK ' : stavDna.tipy.length ? 'POKRAČOVAŤ ' : 'HRAŤ ';
   $('#bublinaUvod').textContent = naladaBaca(s);
   $$('#uvod [data-baca] .baca').forEach(b => { b.classList.remove('nalada-0', 'nalada-1', 'nalada-2', 'nalada-3'); b.classList.add('nalada-' + (s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0)); });
   if (typeof aktualizujOdpocet === 'function' && stavDna.koniec) aktualizujOdpocet();
+}
+
+// Výber úrovne na úvode: tri ovečky. Po 1. tipe dňa sa výber zamkne až do zajtra.
+// Výber úrovne: bača stojí na lúke a vedľa neho jedna ovečka. Ťuknutím na ňu sa mení úroveň
+// (Trávka → Medulienka → Ohnivka → Trávka). Po 1. tipe dňa je zamknutá až do zajtra.
+const VETY_UROVNE = {
+  1: 'Trávka! Uvidíš susedov aj s menami. Pekne zľahka, body x1.',
+  2: 'Medulienka! Uvidíš obrysy susedov. Zlatá stredná cesta, body x2.',
+  3: 'Ohnivka! Len holý obrys, nič viac. Zato body x3!',
+};
+function vykresliVyberUrovne() {
+  const zamk = zamknutaUroven(stavDna), dnes = urovenHry(stavDna), x = UROVNE[dnes];
+  $('#vyberUrovne').innerHTML = `
+    <button class="ovca-vyber" ${zamk ? 'disabled' : ''} title="${zamk ? 'Úroveň je na dnes zamknutá' : 'Ťukni a zmeň úroveň'}">
+      ${ovcaUrovne(dnes)}
+      <span class="ovca-vyber-text">
+        <span class="ovca-vyber-meno"><b>${x.meno}</b><i class="nasobok" style="background:${x.farba}">x${dnes}</i></span>
+        ${zamk ? `<span class="ovca-vyber-zmen zamknute">${ikonka('zamok')}DNES ZAMKNUTÉ</span>`
+               : `<span class="ovca-vyber-zmen"><span class="sip-l">${ikonka('sipkaRovna')}</span>ZMEŇ ÚROVEŇ<span class="sip-p">${ikonka('sipkaRovna')}</span></span>`}
+      </span>
+    </button>`;
+  $('#dnesnaStav').hidden = !zamk;
+}
+// Tréning: mapa Slovenska s farebnými krajmi, ťuknutím na okres sa ukáže jeho meno
+const FARBY_KRAJOV = {
+  'Bratislavský': '#e0483e', 'Trnavský': '#ff8a3d', 'Trenčiansky': '#e86aa0', 'Nitriansky': '#f2d24a',
+  'Žilinský': '#6fbf5a', 'Banskobystrický': '#4aa3a0', 'Prešovský': '#5b7fd6', 'Košický': '#a77bd6',
+};
+function otvorMapuNazvov() {
+  otvorOkno('Mapa s názvami', `
+    <p>Ťukni na okres a ukáže sa jeho meno.</p>
+    <div class="mapa-nazov" id="mapaNazov">Ťukni na mapu</div>
+    <svg class="velka-mapa mapa-nazvov" viewBox="-4 -4 390 200">${OKRESY.map(o =>
+      `<path d="${o.m}" fill="${FARBY_KRAJOV[o.k]}" data-akcia="nazovOkresu" data-okres="${o.n}"/>`).join('')}</svg>
+    <div class="kraje-legenda">${Object.entries(FARBY_KRAJOV).map(([k, f]) => `<span><i style="background:${f}"></i>${k}</span>`).join('')}</div>`);
+}
+function ukazNazovOkresu(el) {
+  const o = najdiOkres(el.dataset.okres); if (!o) return;
+  $$('.mapa-nazvov .zvoleny').forEach(p => p.classList.remove('zvoleny'));
+  el.classList.add('zvoleny'); el.parentNode.appendChild(el);
+  $('#mapaNazov').textContent = `${o.n} · ${o.k} kraj`;
+  zvuk('klik');
 }
 
 function ukazObrazovku(id) {
@@ -826,7 +942,43 @@ vykresliUvod();
 kresliObrys();
 vykresliHru();
 
-$('#btnHrat').onclick = () => { zvuk('klik'); zacniDen(); };
+// Prechod z úvodu do hry: bača s ovečkou odkráča, obrazovka sa prekryje a v hre bača prikráča.
+// Len vizuálny efekt, hra sa spustí rovnako. Pri "obmedziť pohyb" v systéme sa preskočí.
+let prechodBezi = false;
+function prechodDoHry(spusti) {
+  const bezPohybu = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (bezPohybu || prechodBezi) { if (!prechodBezi) spusti(); return; }
+  prechodBezi = true;
+  const uvod = $('#uvod .baca-obal'), opona = document.createElement('div');
+  opona.className = 'prechod-opona';
+  opona.classList.add('pozadie-slovensko');
+  opona.innerHTML = '<svg class="prechod-mapa"></svg>' + `<div class="prechod-chodec baca-obal">${uvod.innerHTML.replace(/<span class="ovca-bublina"[^>]*>[^<]*<\/span>/, '')}</div>`;
+  mapaSlovenska(opona.querySelector('.prechod-mapa'), { zvyraznene: stat.najdene });
+  uvod.classList.add('odchadza');
+  setTimeout(() => { document.body.appendChild(opona); opona.classList.add('zakry'); }, 300);
+  setTimeout(() => {
+    spusti();
+    const hra = $('#hra .baca-obal');
+    hra.classList.remove('prichadza'); void hra.offsetWidth; hra.classList.add('prichadza');
+    opona.classList.replace('zakry', 'odkry');
+  }, 900);
+  setTimeout(() => {
+    opona.remove(); uvod.classList.remove('odchadza');
+    $('#hra .baca-obal').classList.remove('prichadza'); prechodBezi = false;
+  }, 1500);
+}
+$('#btnHrat').onclick = () => { zvuk('klik'); prechodDoHry(zacniDen); };
+$('#vyberUrovne').onclick = e => {
+  const b = e.target.closest('.ovca-vyber');
+  if (!b || b.disabled || zamknutaUroven(stavDna)) return;
+  zvolenaUroven = zvolenaUroven % 3 + 1;
+  $('#bublinaUvod').textContent = VETY_UROVNE[zvolenaUroven];
+  lsSet(KLUC_UROVEN, String(zvolenaUroven));
+  if (!stavDna.tipy.length) stavDna.uroven = zvolenaUroven;
+  zvuk('klik'); vykresliVyberUrovne();
+  $('.ovca-vyber .ovca-uroven').classList.add('skok');
+};
+$('#btnMapaNazvov').onclick = otvorMapuNazvov;
 $('#btnTrening').onclick = () => { zvuk('klik'); zacniTrening(); };
 $('#btnPohladnica').onclick = () => zdielajPohladnicu({ den: DEN, okres: CIEL_DNA.n, pokusy: stavDna.tipy.length }, true);
 $('#btnDalsi').onclick = () => { zvuk('klik'); zacniTrening(); };
@@ -852,6 +1004,7 @@ $('#oknoObsah').addEventListener('click', e => {
     case 'otvorPohladnice': otvorPohladnice(ukazka); break;
     case 'ovecka': if (!vUkazke && najdiOkres(b.dataset.okres)) ukazOvecku(b.dataset.okres); break;
     case 'pohladnica': if (!vUkazke) zdielajPohladnicu(Number(b.dataset.index)); break;
+    case 'nazovOkresu': ukazNazovOkresu(b); break;
   }
 });
 $('#okno').onclick = e => { if (e.target.id === 'okno') zatvorOkno(); };

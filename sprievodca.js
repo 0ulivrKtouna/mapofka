@@ -1,4 +1,4 @@
-// Sprievodca "Ako hrať": 6 posúvacích krokov, rozpráva bača s animáciami a minimom textu.
+// Sprievodca "Ako hrať": 6 posúvacích krokov (uvítanie je spojené s vlkom, pribudli úrovne a body), rozpráva bača s animáciami a minimom textu.
 // Otvorí sa pri prvej návšteve a po kliku na tlačidlo "?".
 
 const VLK = [
@@ -61,6 +61,9 @@ function bacaHovori() {
 const SPRIEVODCA_OKRES = 'Žilina';           // ukážkový obrys v 2. kroku
 const SPRIEVODCA_SVIETIA = ['Poprad', 'Nitra', 'Košice I', 'Žilina', 'Trnava', 'Banská Bystrica', 'Michalovce', 'Trenčín', 'Detva', 'Bardejov', 'Komárno', 'Martin'];
 
+// červené pixelové krížiky = počet zlých tipov
+const krizik = n => Array.from({ length: n }, () => pixelSvg(IKONKY.zatvor, 'sp-x', Object.assign({}, FARBY, { E: '#e0483e' }))).join('');
+
 function sprievodcaHtml() {
   const o = najdiOkres(SPRIEVODCA_OKRES);
   const r = rozsah(o.d), m = Math.max(r.w, r.h) * 0.1;
@@ -71,20 +74,8 @@ function sprievodcaHtml() {
   }).join('');
   const slajdy = [
     {
-      nadpis: 'Pochválen, ľudkovia!',
-      pod: 'Vitajte na salaši, bača vás už čaká.',
-      scena: `<div class="sp-scena sp-pribeh sp-salas">
-          <span class="sp-slnko">${pixelSvg(SLNKO)}</span>
-          <span class="sp-dym"></span>
-          <span class="sp-chata">${pixelSvg(SALAS)}</span>
-          <span class="sp-pase sp-pase-0">${pixelSvg(OVCA)}</span>
-          <span class="sp-pase sp-pase-1">${pixelSvg(OVCA)}</span>
-          <span class="sp-pase sp-pase-2">${pixelSvg(OVCA)}</span>
-        </div>`,
-    },
-    {
       nadpis: 'Vlk na salaši!',
-      pod: 'Ovce mi zdupkali do 79 okresov.',
+      pod: 'Pochválen! Vlk mi rozohnal ovce do 79 okresov. Pomôž mi ich nájsť!',
       scena: `<div class="sp-scena sp-pribeh">
           ${ovce}
           <span class="sp-vlk">${pixelSvg(VLK, '', VLK_FARBY)}</span>
@@ -92,20 +83,14 @@ function sprievodcaHtml() {
         <svg class="sp-mapa" viewBox="-4 -4 390 200">${mapa}</svg>`,
     },
     {
-      nadpis: 'Pozri sa na obrys',
-      pod: 'Každý deň jeden tajný okres, gazda.',
-      scena: `<div class="sp-scena sp-obrys-obal">
-          <svg class="sp-obrys" viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}">
+      nadpis: 'Ktorý je to okres?',
+      pod: 'Pozri na obrys a tipni. Máš 6 pokusov, šípka ti ukáže smer.',
+      scena: `<div class="sp-scena sp-tip sp-tip-spolu">
+          <div class="sp-obrys-obal"><svg class="sp-obrys" viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}">
             <path d="${o.d}" class="sp-obrys-vypln"/>
             <path d="${o.d}" class="sp-obrys-ciara" pathLength="100"/>
           </svg>
-          <span class="sp-otaznik">?</span>
-        </div>`,
-    },
-    {
-      nadpis: 'Tipni, kde je',
-      pod: 'Máš 6 pokusov, šípka ti ukáže smer.',
-      scena: `<div class="sp-scena sp-tip">
+          <span class="sp-otaznik">?</span></div>
           <div class="sp-pole"><span class="sp-pisanie">Trnava</span><span class="sp-kurzor"></span></div>
           <ol class="tipy sp-tipy">
             <li class="tip sp-riadok sp-riadok-1"><span class="tip-meno">Trnava</span><span class="tip-km">122 km</span><span class="tip-smer" style="transform:rotate(0deg)">${ikonka('sipkaSikma')}</span><span class="tip-pct" style="background:rgb(153,110,95);color:#0d0820">69%</span></li>
@@ -117,24 +102,34 @@ function sprievodcaHtml() {
     },
     {
       nadpis: 'Bača ti poradí',
-      pod: 'Prvú radu máš hneď, ďalšie po chybách.',
-      scena: `<div class="sp-scena sp-napovedy">
-          <div class="panel napoveda-start sp-nap-0"><span class="napoveda-start-stitok">V DNEŠNOM OKRESE</span><p>${NAPOVEDY_START[SPRIEVODCA_OKRES]}</p></div>
-          <div class="sp-zamky">
-            <span class="napoveda sp-nap-1"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Kraj <small>2. tip</small></span>
-            <span class="napoveda sp-nap-2"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Písmeno <small>4. tip</small></span>
+      pod: 'Čím viac zlých tipov, tým viac ti poradím.',
+      scena: `<div class="sp-scena sp-rady">
+          <div class="sp-rebricek">
+            <div class="sp-stupen sp-rada sp-rada-0"><span class="sp-kedy sp-kedy-hned">HNEĎ</span><span class="sp-co"><b>Zaujímavosť</b><small>o dnešnom okrese</small></span></div>
+            <div class="sp-stupen sp-rada sp-rada-1"><span class="sp-kedy">${krizik(2)}</span><span class="sp-co"><b>Kraj</b><small>napr. Žilinský kraj</small></span></div>
+            <div class="sp-stupen sp-rada sp-rada-2"><span class="sp-kedy">${krizik(3)}</span><span class="sp-co"><b>Hádanka</b><small>slovná hračka na meno okresu</small></span></div>
+            <div class="sp-stupen sp-rada sp-rada-3"><span class="sp-kedy">${krizik(4)}</span><span class="sp-co"><b>Len okresy z kraja</b><small>ostatné ti bača nepustí</small></span></div>
           </div>
+          <p class="sp-legenda-x"><span class="sp-kedy">${krizik(1)}</span> = jeden zlý tip</p>
         </div>`,
     },
     {
-      nadpis: 'Ovečku do ohrady!',
-      pod: 'Zbieraj ovečky, pohľadnice aj sériu! S Pánom Bohom!',
-      scena: `<div class="sp-scena sp-domov">
-          <span class="sp-ovca-skok">${pixelSvg(OVCA)}</span>
-          <span class="sp-plot">${pixelSvg(PLOT, '', FARBY)}</span>
-          <div class="sp-odmeny">
+      nadpis: 'Ovečky a body',
+      pod: 'Skôr uhádneš, viac mincí. Zbieraj ovečky, body, pohľadnice aj sériu! S Pánom Bohom!',
+      scena: `<div class="sp-scena sp-urovne">
+          <div class="sp-urovne-rad">${[1, 2, 3].map(u => `<div class="sp-uroven sp-uroven-${u}">
+            ${ovcaUrovne(u)}<b>${UROVNE[u].meno}</b><i class="nasobok" style="background:${UROVNE[u].farba}">x${u}</i></div>`).join('')}</div>
+          <div class="sp-stlpce">${[6, 5, 4, 3, 2, 1].map((b, i) => `<div class="sp-stlpec sp-stlpec-${i + 1}${i === 1 ? ' sp-stlpec-hit' : ''}">
+            <b>${b}</b><span class="sp-mince">${'<i></i>'.repeat(b)}</span><small>${i + 1}. tip</small></div>`).join('')}</div>
+          <div class="sp-rovnica">
+            <span class="sp-r-cislo"><i class="sp-r-minca"></i>5</span><span class="sp-r-znak">×</span>
+            <span class="sp-r-ovca">${ovcaUrovne(2)}<i class="nasobok" style="background:${UROVNE[2].farba}">x2</i></span><span class="sp-r-znak">=</span>
+            <span class="sp-r-vysledok">10 b</span>
+          </div>
+          <div class="sp-odmeny sp-odmeny-koniec">
             <span class="panel-maly sp-odmena sp-odmena-1">${ikonka('pohladnica')}<b>+1</b></span>
             <span class="panel-maly sp-odmena sp-odmena-2">${ikonka('ohen')}<b class="sp-seria"></b></span>
+            <span class="panel-maly sp-odmena sp-odmena-3">${ikonka('minca')}<b>+10 b</b></span>
           </div>
         </div>`,
     },
@@ -146,7 +141,7 @@ function sprievodcaHtml() {
         ${slajdy.map((s, i) => `<section class="sp-slajd" data-i="${i}">
           <span class="sp-krok">${i + 1}/${slajdy.length}</span>
           <h2 class="sp-nadpis">${s.nadpis}</h2>
-          ${s.scena}
+          <div class="sp-stred">${s.scena}</div>
           <div class="sp-rec">
             <span class="sp-rozpravac">${bacaHovori()}</span>
             <p class="sp-bublina" data-text="${s.pod}">${s.pod}</p>
@@ -185,7 +180,7 @@ function otvorSprievodcu() {
       n++;
       b.textContent = text.slice(0, n);
       if (n >= text.length) { clearInterval(pisanie); rec.classList.remove('hovori'); }
-    }, 45);
+    }, 70);
   };
   let krok = 0;
   const ukaz = i => {
