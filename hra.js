@@ -9,8 +9,16 @@ const KLUC_STAT = 'mapofka-stat';
 const KLUC_VITANIE = 'mapofka-videl-navod';
 const NAPOVEDY = [
   { po: 2, typ: 'kraj',    nazov: 'Kraj' },
-  { po: 4, typ: 'pismeno', nazov: 'Prvé písmeno' },
+  { po: 3, typ: 'hadanka', nazov: 'Hádanka' },
 ];
+// Úrovne: čo vidno okolo obrysu a koľkokrát sa násobia body.
+const UROVNE = {
+  lahka:   { nazov: 'ĽAHKÁ',   nasobok: 1, popis: 'susedia s menami' },
+  stredna: { nazov: 'STREDNÁ', nasobok: 2, popis: 'susedia bez mien' },
+  tazka:   { nazov: 'ŤAŽKÁ',   nasobok: 3, popis: 'iba obrys' },
+};
+const KLUC_UROVEN = 'mapofka-uroven';
+const bodyZa = (pokusy, uroven) => (MAX_POKUSOV + 1 - pokusy) * UROVNE[uroven].nasobok;
 const TEMY = ['Týždeň hradov', 'Týždeň hôr', 'Týždeň riek', 'Týždeň jaskýň', 'Týždeň kúpeľov', 'Týždeň salašov'];
 const SMERY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'];
 const SMERY_SKRATKY = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
@@ -105,9 +113,12 @@ const uloz = (kluc, h) => { try { localStorage.setItem(kluc, JSON.stringify(h));
 const MENA_OKRESOV = new Set(OKRESY.map(o => o.n));
 const cislo = (v, min, max, pred = 0) => Number.isInteger(v) && v >= min && v <= max ? v : pred;
 const zoznamOkresov = (v, max = 79) => Array.isArray(v) ? [...new Set(v.filter(n => typeof n === 'string' && MENA_OKRESOV.has(n)))].slice(0, max) : [];
+function poslednaUroven() { const u = lsGet(KLUC_UROVEN); return UROVNE[u] ? u : 'stredna'; }
 function ocistiStav(h) {
   const tipy = zoznamOkresov(h.tipy, MAX_POKUSOV);
-  return { den: cislo(h.den, -100000, 100000), tipy, koniec: h.koniec === true, vyhra: h.vyhra === true && tipy.length > 0 };
+  // staré uložené hry nemali úroveň: hrali sa s holým obrysom, teda ťažká
+  const uroven = UROVNE[h.uroven] ? h.uroven : (tipy.length ? 'tazka' : poslednaUroven());
+  return { den: cislo(h.den, -100000, 100000), tipy, koniec: h.koniec === true, vyhra: h.vyhra === true && tipy.length > 0, uroven };
 }
 function ocistiStat(h) {
   const rozdelenie = Array.from({ length: MAX_POKUSOV }, (_, i) => cislo(Array.isArray(h.rozdelenie) ? h.rozdelenie[i] : 0, 0, 1e6));
@@ -115,13 +126,14 @@ function ocistiStat(h) {
     .filter(x => x && MENA_OKRESOV.has(x.okres) && Number.isInteger(x.den) && Number.isInteger(x.pokusy) && x.pokusy >= 1 && x.pokusy <= MAX_POKUSOV)
     .slice(-5000).map(x => ({ den: x.den, okres: x.okres, pokusy: x.pokusy }));
   return {
+    body: cislo(h.body, 0, 1e9),
     hrane: cislo(h.hrane, 0, 1e6), vyhry: cislo(h.vyhry, 0, 1e6), seria: cislo(h.seria, 0, 1e6), maxSeria: cislo(h.maxSeria, 0, 1e6),
     poslednaVyhra: Number.isInteger(h.poslednaVyhra) ? h.poslednaVyhra : null,
     rozdelenie, najdene: zoznamOkresov(h.najdene), pohladnice,
   };
 }
 let stav = ocistiStav(nacitaj(KLUC_STAV, { den: DEN, tipy: [], koniec: false, vyhra: false }));
-if (stav.den !== DEN) stav = { den: DEN, tipy: [], koniec: false, vyhra: false };
+if (stav.den !== DEN) stav = { den: DEN, tipy: [], koniec: false, vyhra: false, uroven: poslednaUroven() };
 let stavDna = stav;
 let stat = ocistiStat(nacitaj(KLUC_STAT, {}));
 
@@ -188,9 +200,26 @@ function rozsah(cesta) {
 // Obrys okresu ako "normálna mapa": papierová výplň, vrstevnice, mriežka a jantárový okraj.
 function kresliObrys() {
   const r = rozsah(CIEL.d);
-  const okraj = Math.max(r.w, r.h) * 0.08;
+  const uroven = stav.uroven || 'tazka';
+  const susedia = uroven === 'tazka' ? [] : CIEL.s.map(najdiOkres);
+  const okraj = Math.max(r.w, r.h) * (susedia.length ? 0.3 : 0.08);
   const svg = $('#obrys');
-  svg.setAttribute('viewBox', `${r.x0 - okraj} ${r.y0 - okraj} ${r.w + 2 * okraj} ${r.h + 2 * okraj}`);
+  const vb = { x: r.x0 - okraj, y: r.y0 - okraj, w: r.w + 2 * okraj, h: r.h + 2 * okraj };
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.classList.toggle('so-susedmi', susedia.length > 0);
+  // susedné okresy (stredná a ľahká úroveň); na ľahkej aj s menami a svetlejšie, ak sú v rovnakom kraji
+  let okolie = '', mena = '';
+  for (const o of susedia) {
+    const rovnakyKraj = uroven === 'lahka' && o.k === CIEL.k;
+    okolie += `<path d="${o.d}" fill="${rovnakyKraj ? '#3d2a70' : '#221544'}" stroke="${rovnakyKraj ? '#7d6a9e' : '#3d2a70'}" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+    if (uroven === 'lahka') {
+      const pismo = Math.max(vb.w, vb.h) * 0.042;
+      let [x, y] = projekcia(o.lat, o.lon);
+      x = Math.min(Math.max(x, vb.x + pismo * 3.2), vb.x + vb.w - pismo * 3.2);
+      y = Math.min(Math.max(y, vb.y + pismo * 1.2), vb.y + vb.h - pismo * 0.6);
+      mena += `<text x="${x}" y="${y}" font-size="${pismo}" text-anchor="middle" class="sused-meno">${o.n}</text>`;
+    }
+  }
   const krok = Math.max(r.w, r.h) / 7;
   let mriezka = '';
   for (let x = Math.floor(r.x0 / krok) * krok; x < r.x1; x += krok) mriezka += `M${x},${r.y0 - 5}V${r.y1 + 5}`;
@@ -208,13 +237,15 @@ function kresliObrys() {
         <stop offset="0" stop-color="#cfe0a8"/><stop offset=".55" stop-color="#b8d08f"/><stop offset="1" stop-color="#e9dcb4"/>
       </radialGradient>
     </defs>
-    <path d="${CIEL.d}" fill="#0d0820" transform="translate(${okraj * 0.12} ${okraj * 0.18})"/>
+    ${okolie}
+    <path d="${CIEL.d}" fill="#0d0820" transform="translate(${Math.max(r.w, r.h) * 0.0096} ${Math.max(r.w, r.h) * 0.0144})"/>
     <path d="${CIEL.d}" fill="url(#teren)"/>
     <g clip-path="url(#vnutro)">
       <g fill="none" stroke="#8fae6a" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".8">${vrstevnice}</g>
       <path d="${mriezka}" stroke="#7d6a9e" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".35" fill="none"/>
     </g>
-    <path d="${CIEL.d}" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    <path d="${CIEL.d}" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    ${mena}`;
 }
 
 // Mapa celého Slovenska (pre nápovedu a "Moju mapu").
@@ -275,16 +306,25 @@ function vykresliHru(novyTip = false) {
     ol.appendChild(li);
   }
   vykresliNapovedy();
-  $('#tipForma').hidden = stav.koniec;
+  vykresliUrovne();
+  const vyberZKraja = !stav.koniec && zleTipy() >= NAPOVEDY[0].po;
+  $('#tipForma').hidden = stav.koniec || vyberZKraja;
+  $('#vyberKraja').hidden = !vyberZKraja;
+  if (vyberZKraja) vykresliVyberKraja();
+  $('#btnCvicnaMapa').hidden = rezim !== 'trening';
   $('#koniec').hidden = !stav.koniec;
   $('#faktPanel').hidden = !stav.koniec;
   $('#hraCislo').textContent = rezim === 'den' ? '#' + DEN : 'TRÉNING';
   if (stav.koniec) {
     const zajtra = rezim === 'den' ? ' Zajtra je nová cesta.' : '';
     $('#koniecNadpis').textContent = stav.vyhra ? 'Trafil si!' : 'Tentoraz nie';
+    const body = bodyZa(stav.tipy.length, stav.uroven);
     $('#koniecText').textContent = stav.vyhra
       ? `Okres ${CIEL.n} na ${stav.tipy.length}. pokus.${zajtra}`
       : `Bol to okres ${CIEL.n}.${rezim === 'den' ? ' Zajtra to vyjde.' : ''}`;
+    $('#koniecBody').innerHTML = stav.vyhra
+      ? `<b>+${body}</b> bodov <small>${MAX_POKUSOV + 1 - stav.tipy.length} za ${stav.tipy.length}. pokus × ${UROVNE[stav.uroven].nasobok} (${UROVNE[stav.uroven].nazov})${rezim === 'den' ? '' : ', v tréningu sa nepočítajú'}</small>`
+      : `<b>0</b> bodov <small>${UROVNE[stav.uroven].nazov} úroveň</small>`;
     mapaSlovenska($('#mapaVysledku'), { svieti: CIEL.n });
     $('#najdenaOvca').innerHTML = stav.vyhra
       ? `${ovecka(CIEL.n, { trieda: 'velka' })}<div><small>${rezim === 'den' ? 'Našiel si ovečku!' : 'Ovečka z tréningu'}</small><b>${menoOvecky(CIEL.n)}</b><span>${rezim === 'den' ? 'Vrátila sa do ohrady.' : 'Do ohrady sa počítajú len ovečky z dennej cesty.'}</span></div>`
@@ -301,8 +341,9 @@ function vykresliHru(novyTip = false) {
   $$('.seria-cislo').forEach(e => e.textContent = aktualnaSeria());
 }
 
+const zleTipy = () => stav.tipy.filter(t => t !== CIEL.n).length;
 function vykresliNapovedy() {
-  const zle = stav.tipy.filter(t => t !== CIEL.n).length;
+  const zle = zleTipy();
   const box = $('#napovedy');
   box.innerHTML = '';
   // úvodná nápoveda: vidno ju hneď od začiatku (textContent, nie innerHTML)
@@ -310,17 +351,66 @@ function vykresliNapovedy() {
   for (const n of NAPOVEDY) {
     const odomknuta = zle >= n.po || stav.koniec;
     const el = document.createElement('span');
-    el.className = 'napoveda' + (odomknuta ? ' odomknuta' : '');
+    el.className = 'napoveda' + (odomknuta ? ' odomknuta' : '') + (odomknuta && n.typ === 'hadanka' ? ' napoveda-hadanka' : '');
     if (!odomknuta) {
       el.innerHTML = `${ikonka('zamok')}${n.nazov} <small>po ${n.po}. tipe</small>`;
     } else if (n.typ === 'kraj') {
       el.innerHTML = `${ikonka('odomknute')}${CIEL.k} kraj`;
     } else {
-      el.innerHTML = `${ikonka('odomknute')}Začína na ${CIEL.n[0]}`;
+      el.innerHTML = `${ikonka('odomknute')}<span><small>HÁDANKA</small></span>`;
+      el.append(document.createTextNode(HADANKY[CIEL.n] || ''));
     }
     box.appendChild(el);
   }
   $('#miniMapaPanel').hidden = true;
+}
+
+// ---------- úrovne ----------
+function vykresliUrovne() {
+  const mozeMenit = !stav.koniec && stav.tipy.length === 0;
+  $('#urovne').hidden = !mozeMenit;
+  $('#urovenStitok').hidden = mozeMenit;   // počas výberu je úroveň vidno na tlačidlách
+  $$('#urovne [data-uroven]').forEach(b => b.classList.toggle('aktivna', b.dataset.uroven === stav.uroven));
+  $('#urovenStitok').textContent = `${UROVNE[stav.uroven].nazov} ×${UROVNE[stav.uroven].nasobok}`;
+}
+function zvolUroven(u) {
+  if (!UROVNE[u] || stav.koniec || stav.tipy.length) return;
+  stav.uroven = u;
+  lsSet(KLUC_UROVEN, u);
+  if (rezim === 'den') uloz(KLUC_STAV, stav);
+  zvuk('klik');
+  kresliObrys(); vykresliUrovne();
+}
+
+// ---------- výber z okresov kraja (po odomknutí kraja) ----------
+function vykresliVyberKraja() {
+  const zoznam = OKRESY.filter(o => o.k === CIEL.k).sort((a, b) => a.n.localeCompare(b.n, 'sk'));
+  $('#vyberKrajaNadpis').textContent = `${CIEL.k} kraj: vyber okres`;
+  $('#vyberKrajaZoznam').innerHTML = zoznam.map(o => stav.tipy.includes(o.n)
+    ? `<button type="button" class="kraj-okres skusany" disabled>${o.n}</button>`
+    : `<button type="button" class="kraj-okres" data-meno="${o.n}">${o.n}</button>`).join('');
+}
+
+// ---------- cvičná mapa s názvami (tréning) ----------
+const FARBY_KRAJOV = { 'Bratislavský': '#7d6a9e', 'Trnavský': '#2f6a3a', 'Trenčiansky': '#5a3d8a', 'Nitriansky': '#a8571a', 'Žilinský': '#2a5470', 'Banskobystrický': '#4a8f4f', 'Prešovský': '#8a3a4a', 'Košický': '#3d2a70' };
+function otvorCvicnuMapu() {
+  zvuk('klik');
+  otvorOkno('Mapa okresov', `
+    <p>Ťukni na okres a ukáže sa jeho názov. Farby sú kraje.</p>
+    <div class="cvicna-meno" id="cvicnaMeno">Vyber okres na mape</div>
+    <svg class="velka-mapa cvicna-mapa" id="cvicnaMapa" viewBox="-4 -4 390 200">
+      ${OKRESY.map(o => `<path d="${o.d}" data-akcia="cvicnyOkres" data-okres="${o.n}" fill="${FARBY_KRAJOV[o.k]}" stroke="#0d0820" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join('')}
+    </svg>
+    <div class="cvicna-legenda">${Object.entries(FARBY_KRAJOV).map(([k, f]) => `<span><i style="background:${f}"></i>${k}</span>`).join('')}</div>`);
+}
+function ukazCvicnyOkres(meno) {
+  const o = najdiOkres(meno);
+  if (!o) return;
+  $$('#cvicnaMapa path').forEach(p => p.classList.toggle('vybrany', p.dataset.okres === meno));
+  const p = $(`#cvicnaMapa path[data-okres="${meno}"]`);
+  p.parentNode.appendChild(p);   // vybraný okres navrch, aby bol vidieť celý okraj
+  $('#cvicnaMeno').innerHTML = `<b></b><small>${o.k} kraj</small>`;
+  $('#cvicnaMeno b').textContent = o.n;
 }
 
 // ---------- tipovanie ----------
@@ -362,6 +452,7 @@ function ukonciHru(vyhra) {
     stat.maxSeria = Math.max(stat.maxSeria, stat.seria);
     stat.poslednaVyhra = DEN;
     stat.rozdelenie[stav.tipy.length - 1]++;
+    stat.body += bodyZa(stav.tipy.length, stav.uroven);
     if (!stat.najdene.includes(CIEL.n)) stat.najdene.push(CIEL.n);
     stat.pohladnice.push({ den: DEN, okres: CIEL.n, pokusy: stav.tipy.length });
   } else {
@@ -403,6 +494,7 @@ function otvorStatistiky() {
       <div><b>${aktualnaSeria()}</b><span>séria</span></div>
       <div><b>${stat.maxSeria}</b><span>najdlhšia</span></div>
     </div>
+    <div class="stat-body"><span>Body spolu</span><b>${stat.body}</b></div>
     <h3>Na koľký pokus</h3>
     <div class="rozdelenie">
       ${stat.rozdelenie.map((v, i) => `<div>${i + 1}<i class="${i === dnes ? 'dnes' : ''}" style="width:${8 + v / max * 80}%">${v}</i></div>`).join('')}
@@ -549,7 +641,8 @@ function textNaZdielanie() {
     const km = vzdialenostKm(o, CIEL);
     return `${Math.round(km)} km ${SMERY_SKRATKY[smerIndex(o, CIEL)]} ${percento(km)}%`;
   });
-  return `MAPOFKA #${DEN} ${vysledok}\n${riadky.join('\n')}\n${location.href.split('#')[0]}`;
+  const body = stav.vyhra ? ` +${bodyZa(stav.tipy.length, stav.uroven)} b` : '';
+  return `MAPOFKA #${DEN} ${UROVNE[stav.uroven].nazov} ${vysledok}${body}\n${riadky.join('\n')}\n${location.href.split('#')[0]}`;
 }
 async function zdielaj() {
   const text = textNaZdielanie();
@@ -810,7 +903,7 @@ function zacniTrening() {
   udalost('trening', 'Tréning');
   let o; do { o = OKRESY[Math.floor(Math.random() * OKRESY.length)]; } while (o === CIEL);
   CIEL = o; semienkoTrening = Math.floor(Math.random() * 1e9);
-  stav = { tipy: [], koniec: false, vyhra: false }; mapaOtvorena = false;
+  stav = { tipy: [], koniec: false, vyhra: false, uroven: poslednaUroven() }; mapaOtvorena = false;
   kresliObrys(); vykresliHru();
   $('#bublinaHra').textContent = 'Tréning! Tu sa nič nepočíta, tak sa nehanbi a tipuj.';
   ukazObrazovku('hra');
@@ -838,6 +931,9 @@ $('#btnMapa').onclick = () => otvorMojuMapu();
 $('#btnPohladnice').onclick = () => otvorPohladnice();
 $('#btnStat').onclick = otvorStatistiky;
 $('#btnZdielat').onclick = zdielaj;
+$('#urovne').onclick = e => { const b = e.target.closest('[data-uroven]'); if (b) zvolUroven(b.dataset.uroven); };
+$('#vyberKrajaZoznam').onclick = e => { const b = e.target.closest('[data-meno]'); if (b) tipni(b.dataset.meno); };
+$('#btnCvicnaMapa').onclick = otvorCvicnuMapu;
 $('#oknoZatvor').onclick = zatvorOkno;
 // kliky v okne (namiesto onclick v HTML, kvôli bezpečnostnej politike CSP)
 $('#oknoObsah').addEventListener('click', e => {
@@ -851,6 +947,7 @@ $('#oknoObsah').addEventListener('click', e => {
     case 'otvorMojuMapu': otvorMojuMapu(ukazka); break;
     case 'otvorPohladnice': otvorPohladnice(ukazka); break;
     case 'ovecka': if (!vUkazke && najdiOkres(b.dataset.okres)) ukazOvecku(b.dataset.okres); break;
+    case 'cvicnyOkres': ukazCvicnyOkres(b.dataset.okres); break;
     case 'pohladnica': if (!vUkazke) zdielajPohladnicu(Number(b.dataset.index)); break;
   }
 });

@@ -122,7 +122,7 @@ function sprievodcaHtml() {
           <div class="panel napoveda-start sp-nap-0"><span class="napoveda-start-stitok">V DNEŠNOM OKRESE</span><p>${NAPOVEDY_START[SPRIEVODCA_OKRES]}</p></div>
           <div class="sp-zamky">
             <span class="napoveda sp-nap-1"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Kraj <small>2. tip</small></span>
-            <span class="napoveda sp-nap-2"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Písmeno <small>4. tip</small></span>
+            <span class="napoveda sp-nap-2"><span class="sp-zamok">${ikonka('zamok')}</span><span class="sp-otvor">${ikonka('odomknute')}</span>Hádanka <small>3. tip</small></span>
           </div>
         </div>`,
     },

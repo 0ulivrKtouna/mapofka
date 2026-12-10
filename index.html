@@ -85,7 +85,13 @@
         <div class="stlpec stlpec-vlavo">
         <div class="panel otazka">
           <h2>Ktorý je to okres?</h2>
-          <span class="pokusy" id="pokusy">Pokus 1/6</span>
+          <div class="otazka-vpravo"><span class="uroven-stitok" id="urovenStitok">STREDNÁ ×2</span><span class="pokusy" id="pokusy">Pokus 1/6</span></div>
+        </div>
+
+        <div class="urovne" id="urovne" role="group" aria-label="Úroveň">
+          <button type="button" class="uroven" data-uroven="lahka"><b>ĽAHKÁ</b><small>susedia s menami</small><i>body ×1</i></button>
+          <button type="button" class="uroven" data-uroven="stredna"><b>STREDNÁ</b><small>susedia bez mien</small><i>body ×2</i></button>
+          <button type="button" class="uroven" data-uroven="tazka"><b>ŤAŽKÁ</b><small>iba obrys</small><i>body ×3</i></button>
         </div>
 
         <div class="panel obrys-panel">
@@ -106,9 +112,17 @@
           <button class="btn" type="submit">TIPNÚŤ</button>
         </form>
 
+        <div class="panel vyber-kraja" id="vyberKraja" hidden>
+          <h3 id="vyberKrajaNadpis"></h3>
+          <div class="vyber-kraja-zoznam" id="vyberKrajaZoznam"></div>
+        </div>
+
+        <button class="btn btn-fialove btn-cvicna" id="btnCvicnaMapa" hidden><span data-ikonka="mapa"></span>MAPA S NÁZVAMI</button>
+
         <div class="panel koniec" id="koniec" hidden>
           <h2 id="koniecNadpis">Hotovo!</h2>
           <p id="koniecText"></p>
+          <p class="koniec-body" id="koniecBody"></p>
           <div class="najdena-ovca" id="najdenaOvca"></div>
           <svg id="mapaVysledku" class="mapa-vysledku"></svg>
           <div class="odpocet" id="odpocet"></div>
@@ -169,6 +183,7 @@
   <script src="okresy.js"></script>
   <script src="fakty.js"></script>
   <script src="napovedy-start.js"></script>
+  <script src="hadanky.js"></script>
   <script src="ikonky.js"></script>
   <script src="ovce.js"></script>
   <script src="sprievodca.js"></script>
