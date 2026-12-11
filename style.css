@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ----- bača a bublina ----- */
 .baca-riadok { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; }
 .baca-obal { flex: 0 0 auto; }
-.baca { height: 112px; width: auto; filter: drop-shadow(3px 0 0 var(--tmava)) drop-shadow(-3px 0 0 var(--tmava)) drop-shadow(0 3px 0 var(--tmava)) drop-shadow(0 -3px 0 var(--tmava)); }
+.baca { height: 112px; width: auto; }  /* nový bača má vlastný tmavý obrys */
 .bublina {
   position: relative; flex: 1; margin-bottom: 40px;
   background: var(--text); color: var(--tmava);
@@ -417,7 +417,7 @@ button.ohrada-ovca:hover { transform: translateY(-3px); }
 .ovecka-detail b, .najdena-ovca b { display: block; font-family: var(--pixel); font-size: 20px; }
 .ovecka-detail small, .najdena-ovca small { display: block; font-size: 12px; color: #5a4a7a; }
 .ovecka-detail p { margin: 4px 0 0 !important; font-size: 13px !important; color: var(--tmava) !important; }
-.ovecka.velka { height: 72px; width: auto; flex: 0 0 auto; filter: drop-shadow(2px 0 0 #0d0820) drop-shadow(-2px 0 0 #0d0820) drop-shadow(0 2px 0 #0d0820) drop-shadow(0 -2px 0 #0d0820); }
+.ovecka.velka { height: 72px; width: auto; flex: 0 0 auto; }
 .najdena-ovca { background: var(--fialova2); border: 2px solid var(--okraj); padding: 8px 10px; margin-bottom: 10px; }
 .najdena-ovca small { color: var(--jantar); font-family: var(--pixel); font-size: 14px; }
 .najdena-ovca span { font-size: 13px; color: var(--tlmeny); }
@@ -814,7 +814,7 @@ a.btn-maly { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .ovca-vyber .ovca-uroven.skok { animation: none; } }
 
 /* ===== Úvod v2: bublina pri bačovej hlave, ovečka s výrazným tlačidlom ZMEŇ ÚROVEŇ ===== */
-#uvod .salas .baca { height: 150px; }
+#uvod .salas .baca { height: 118px; }  /* na mobile menší: hlava končí v polovici bubliny */
 #uvod .baca-riadok.salas { column-gap: 6px; }
 #uvod .salas .bublina { margin-bottom: 10px; font-size: 15px; padding: 9px 11px; }
 #uvod .salas .bublina::before { bottom: 6px; }
@@ -1112,89 +1112,47 @@ a.btn-maly { text-decoration: none; }
    aby sa dal čítať aj nad svetlami v pozadí (odraz mosta v Dunaji) */
 #uvod .dnesna-stav { display: table; margin: 4px auto 0; padding: 3px 10px; background: rgba(13, 8, 32, .85); border: 2px solid var(--okraj); }
 
-/* ===== Obchod u baču (len kozmetika) ===== */
-/* mince v lište sú tlačidlo do obchodu */
-/* mince v lište sú tlačidlo do obchodu: jantárový gombík so stánkom a počtom mincí */
-#uvod .seria { padding-right: 3px; }
-button.body-lista { display: inline-flex; align-items: center; gap: 5px; height: 30px; margin-left: 4px; padding: 0 6px; border: 2px solid var(--tmava); background: var(--jantar); box-shadow: 0 3px 0 var(--jantar-tien); font-family: var(--pixel); font-size: inherit; }
-button.body-lista b { color: var(--tmava); }
-button.body-lista .px { height: 15px; }
-button.body-lista:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--jantar-tien); }
-
-.obchod-penazenka { display: flex; align-items: center; justify-content: space-between; background: var(--tmava); border: 3px solid var(--okraj); padding: 8px 12px; margin-bottom: 10px; }
-.obchod-penazenka span { font-size: 14px; color: var(--tlmeny); }
-.obchod-penazenka b { display: inline-flex; align-items: center; gap: 8px; font-family: var(--pixel); font-size: 26px; color: var(--jantar); }
-.obchod-penazenka .px { height: 22px; }
-.okno-panel p.obchod-uvod { font-size: 13.5px; color: var(--tlmeny); }
-
-.obchod-karty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
-.obchod-karta { font-family: 'Jersey 10', var(--pixel); font-size: 19px; letter-spacing: 1px; background: var(--tmava); color: var(--tlmeny); border: 3px solid var(--okraj); padding: 6px 2px; }
-.obchod-karta.aktivna { background: var(--jantar); color: var(--tmava); border-color: var(--tmava); box-shadow: 0 4px 0 var(--jantar-tien); }
-
-.obchod-nahlad { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--fialova2); border: 3px solid var(--okraj); padding: 22px 12px 10px; margin-bottom: 12px; min-height: 150px; justify-content: flex-end; }
-.obchod-nahlad > b { font-family: var(--pixel); font-size: 18px; color: var(--jantar); }
-.obchod-nahlad-stitok { position: absolute; top: -3px; left: -3px; font-family: var(--pixel); font-size: 12px; background: var(--okraj); color: var(--text); padding: 1px 8px; }
-.nahlad-ovca { display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; border-bottom: 6px solid var(--zelena-okraj); }
-.nahlad-ovca .baca { height: 96px; width: auto; display: block; }
-.nahlad-ovca .ovca { height: 66px; }
-.nahlad-ramik { order: 0 !important; width: 210px; height: 110px !important; padding: 6px !important; }
-.nahlad-ramik svg { width: 100%; height: 100%; display: block; }
-.nahlad-pohladnica { width: 200px; transform: rotate(-1.5deg); }
-
-.obchod-mriezka { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.obchod-polozka { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: var(--tmava); border: 3px solid var(--okraj); padding: 8px 6px; }
-.obchod-polozka.je-vybavena { border-color: var(--jantar); }
-.obchod-polozka.je-nahlad { outline: 3px dashed var(--tlmeny); outline-offset: 2px; }
-.obchod-polozka > b { font-family: var(--pixel); font-size: 16px; color: var(--text); }
-.obchod-polozka > small { font-size: 12px; line-height: 1.3; color: var(--tlmeny); min-height: 31px; }
-.obchod-polozka.je-zamknuta > small { color: #ff8f86; }
-.obchod-obrazok { width: 100%; height: 72px; display: grid; place-items: center; background: var(--fialova2); border: 0; padding: 4px; }
-.obchod-polozka.je-zamknuta .obchod-ramik, .obchod-polozka.je-zamknuta .obchod-pozadie { opacity: .85; }
-.obchod-ovca { height: 60px; width: auto; filter: drop-shadow(2px 0 0 var(--tmava)) drop-shadow(-2px 0 0 var(--tmava)) drop-shadow(0 2px 0 var(--tmava)) drop-shadow(0 -2px 0 var(--tmava)); }
-.obchod-ramik { display: block; width: 78px; height: 50px !important; padding: 0 !important; }
-.obchod-pozadie { display: block; width: 100%; height: 62px; border: 2px solid var(--tmava); }
-.btn.obchod-btn { width: 100%; font-family: 'Jersey 10', var(--pixel); font-weight: 400; font-size: 21px; padding: 4px 6px; margin: 4px 0 4px; gap: 6px; }
-.btn.obchod-btn .px { height: 15px; }
-.obchod-stav { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: 'Jersey 10', var(--pixel); font-size: 21px; letter-spacing: 1px; padding: 4px 6px; margin: 4px 0 4px; border: 3px solid var(--okraj); }
-.obchod-stav .px { height: 15px; }
-.obchod-stav.vybavene { background: var(--zelena); border-color: var(--zelena-okraj); color: var(--text); }
-.obchod-stav.zamknute { color: var(--tlmeny); background: var(--fialova); }
-
-/* rámiky obrysu (platia v hre aj v obchode) */
-.obrys-panel.ramik-dreveny { border: 6px solid #8a5a2b; border-image: repeating-linear-gradient(90deg, #8a5a2b 0 14px, #5a3a1e 14px 16px) 6; box-shadow: 0 6px 0 #3a2410; }
-.obrys-panel.ramik-kamenny { border: 6px solid #8f8aa0; border-image: repeating-linear-gradient(45deg, #c9c9d6 0 6px, #8f8aa0 6px 12px, #5f5a72 12px 15px) 6; box-shadow: 0 6px 0 #2a2638; }
-.obrys-panel.ramik-ludovy { border: 6px solid #e0483e; border-image: repeating-linear-gradient(45deg, #e0483e 0 5px, #f4ead2 5px 8px, #1b1420 8px 10px, #f4ead2 10px 13px) 6; box-shadow: 0 6px 0 #6a1a16; }
-.obrys-panel.ramik-zlaty { border: 6px solid #ffb84d; border-image: linear-gradient(135deg, #ffe08a, #ffb84d 30%, #c9772a 50%, #ffe08a 70%, #c9772a) 6; box-shadow: 0 6px 0 #6a3a10, inset 0 0 0 2px #ffe08a; }
-@media (min-width: 900px) { .obchod-mriezka { grid-template-columns: repeat(4, 1fr); } }
-
-/* ===== Vianočné svetielka nad nápisom (1.12. - 6.1.) ===== */
-.titul { position: relative; }
-.svetielka { width: calc(100% + 28px); margin: -6px -14px 2px; height: 30px; pointer-events: none; }
-.svetielka svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.ziarovka { animation: blikaj 1.8s steps(1) infinite; filter: drop-shadow(0 0 3px currentColor); }
-.ziarovka.z1 { animation-delay: -.6s; } .ziarovka.z2 { animation-delay: -1.2s; }
-@keyframes blikaj { 0% { opacity: 1; } 66% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .ziarovka { animation: none; } }
-@media (min-width: 900px) { .svetielka { width: 640px; margin: -6px auto 4px; } }
-/* spoločníčka baču (väčšia ovečka z obchodu, 24 x 18) */
-#hra .baca-obal .ovca { height: 58px; }
-@media (max-width: 899px) { #hra .baca-obal .ovca { height: 40px; } }
-/* mobil: v lište pribudol obchod, tlačidlá vpravo sú užšie */
+/* ===== Tréning: vlastný výber úrovne (Olv 10.12.) ===== */
+.trening-uroven { order: 2; display: flex; align-items: stretch; gap: 6px; }
+.trening-uroven[hidden] { display: none; }
+.tu-ovca {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0;
+  font-family: var(--pixel); font-size: 14px; color: var(--tlmeny); cursor: pointer;
+  background: var(--fialova); border: 3px solid var(--okraj); border-radius: 0; padding: 4px 4px; box-shadow: 0 3px 0 var(--tmava);
+}
+.tu-ovca .ovca-uroven { width: 26px; height: auto; flex: none; }
+.tu-ovca span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tu-ovca.zvolena { color: var(--tmava); background: var(--jantar); border-color: var(--tmava); box-shadow: 0 3px 0 var(--jantar-tien); }
+.tu-ovca:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tmava); }
+.tu-ovca .ovca-uroven.skok { animation: ovcaSkok .35s steps(3, jump-none); }
+@media (prefers-reduced-motion: reduce) { .tu-ovca .ovca-uroven.skok { animation: none; } }
 @media (max-width: 420px) {
-  #uvod .lista-vpravo { gap: 4px; }
-  #uvod .lista-vpravo .btn-maly { padding: 0 5px; gap: 4px; }
-  #uvod .lista-vpravo .btn-stvorec { width: 34px; padding: 0; }
-  button.body-lista { padding: 0 4px; gap: 3px; margin-left: 3px; }
+  .tu-ovca { font-size: 13px; gap: 3px; padding: 3px 2px; }
+  .tu-ovca .ovca-uroven { width: 22px; }
 }
-@media (max-width: 370px) {
-  #uvod .lista-vpravo { gap: 3px; }
-  #uvod .lista-vpravo .btn-stvorec { width: 30px; }
-  #uvod .seria { gap: 3px; }
+#hra.hotovo .trening-uroven { display: none; }
+
+/* ---------- Bača: snímky pohybu (stojí a žmurká, kráča, hovorí) ---------- */
+.baca .bs { visibility: hidden; image-rendering: pixelated; image-rendering: crisp-edges; }
+.baca .bs-stoji { visibility: visible; animation: bsStoji 4.2s steps(1) infinite; }
+.baca .bs-zmurka { animation: bsZmurka 4.2s steps(1) infinite; }
+@keyframes bsStoji { 0% { visibility: visible; } 94% { visibility: hidden; } 98% { visibility: visible; } }
+@keyframes bsZmurka { 0% { visibility: hidden; } 94% { visibility: visible; } 98% { visibility: hidden; } }
+/* kráča: pri odchode z úvodu, v prechode a pri príchode do hry */
+:is(.odchadza, .prichadza, .prechod-chodec) .baca .bs-stoji,
+:is(.odchadza, .prichadza, .prechod-chodec) .baca .bs-zmurka { visibility: hidden; animation: none; }
+:is(.odchadza, .prichadza, .prechod-chodec) .baca .bs-krok1 { animation: bsA .3s steps(1) infinite; }
+:is(.odchadza, .prichadza, .prechod-chodec) .baca .bs-krok2 { animation: bsB .3s steps(1) infinite; }
+/* hovorí: keď povie novú vetu, v sprievodcovi a keď tancuje po výhre */
+:is(.baca.hovori, .hovori .sp-rozpravac .baca, .baca.tancuje) .bs-stoji,
+:is(.baca.hovori, .hovori .sp-rozpravac .baca, .baca.tancuje) .bs-zmurka { visibility: hidden; animation: none; }
+:is(.baca.hovori, .hovori .sp-rozpravac .baca) .bs-hovori1 { animation: bsA .36s steps(1) infinite; }
+:is(.baca.hovori, .hovori .sp-rozpravac .baca) .bs-hovori2 { animation: bsB .36s steps(1) infinite; }
+.baca.tancuje .bs-hovori2 { animation: bsA .5s steps(1) infinite; }
+.baca.tancuje .bs-krok1 { animation: bsB .5s steps(1) infinite; }
+@keyframes bsA { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes bsB { 0% { visibility: hidden; } 50% { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  .baca .bs { animation: none !important; visibility: hidden !important; }
+  .baca .bs-stoji { visibility: visible !important; }
 }
-@media (max-width: 420px) {
-  #uvod .lista { gap: 4px; }
-  #uvod .ikonka-ovca { height: 14px !important; }
-  #uvod .seria { padding-left: 5px; }
-}
-@media (max-width: 370px) { #uvod .lista-vpravo .btn-maly { font-size: 13px; } }
-.pohladnica-obraz, .obchod-pozadie { image-rendering: pixelated; }

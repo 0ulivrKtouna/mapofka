@@ -21,6 +21,7 @@ const UROVNE = {
   3: { meno: 'Ohnivka',    nazov: 'ťažká',   velke: 'ŤAŽKÁ',   farba: '#e0483e', tien: '#9a2c26' },
 };
 const KLUC_UROVEN = 'mapofka-uroven';
+const KLUC_UROVEN_TRENING = 'mapofka-uroven-trening';   // tréning má vlastnú úroveň, dennú hru neovplyvní
 const TEMY = ['Týždeň hradov', 'Týždeň hôr', 'Týždeň riek', 'Týždeň jaskýň', 'Týždeň kúpeľov', 'Týždeň salašov'];
 const SMERY = ['sever', 'severovýchod', 'východ', 'juhovýchod', 'juh', 'juhozápad', 'západ', 'severozápad'];
 const SMERY_SKRATKY = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
@@ -131,6 +132,7 @@ function ocistiStat(h) {
   };
 }
 let zvolenaUroven = cislo(Number(lsGet(KLUC_UROVEN)), 1, 3, 2);   // posledná voľba hráča
+let urovenTrening = cislo(Number(lsGet(KLUC_UROVEN_TRENING)), 1, 3, 2);   // voľba v tréningu (samostatná)
 let stav = ocistiStav(nacitaj(KLUC_STAV, { den: DEN, tipy: [], koniec: false, vyhra: false }));
 if (stav.den !== DEN) stav = { den: DEN, tipy: [], koniec: false, vyhra: false, uroven: zvolenaUroven };
 let stavDna = stav;
@@ -138,8 +140,8 @@ let stat = ocistiStat(nacitaj(KLUC_STAT, {}));
 
 // úroveň aktuálnej hry: po 1. tipe je zamknutá (uložená v stave), dovtedy platí voľba hráča
 const zamknutaUroven = (s = stav) => s.tipy.length > 0;
-const urovenHry = (s = stav) => zamknutaUroven(s) ? s.uroven : zvolenaUroven;
-const bodyZaHru = (s = stav) => s.vyhra ? (MAX_POKUSOV + 1 - s.tipy.length) * urovenHry(s) : 0;
+const urovenHry = (s = stav) => s.trening ? urovenTrening : zamknutaUroven(s) ? s.uroven : zvolenaUroven;
+const bodyZaHru = (s = stav) => s.vyhra && !s.trening ? (MAX_POKUSOV + 1 - s.tipy.length) * urovenHry(s) : 0;
 function ovcaUrovne(u, trieda = '') {
   const x = UROVNE[u];
   return pixelSvg(OVCA, 'ovca-uroven ' + trieda, Object.assign({}, FARBY, { W: x.farba, V: x.tien }));
@@ -193,7 +195,13 @@ function hlaskaNeznamy(text) {
   const kratky = text.trim().slice(0, 25);
   return `„${kratky}“ medzi okresmi nepoznám. Začni písať a vyber si okres zo zoznamu.`;
 }
-function bublina(text) { $('#bublinaHra').textContent = text; }
+function bublina(text) { $('#bublinaHra').textContent = text; bacaPovie($('#hra .baca')); }
+// Len vzhľad: bača chvíľu hýbe ústami, keď povie novú vetu.
+function bacaPovie(b, ms = 1400) {
+  if (!b) return;
+  b.classList.add('hovori'); clearTimeout(b._hovori);
+  b._hovori = setTimeout(() => b.classList.remove('hovori'), ms);
+}
 // ---------- vykreslenie obrysov ----------
 function rozsah(cesta) {
   const c = cesta.match(/-?\d+(\.\d+)?/g).map(Number);
@@ -319,6 +327,7 @@ function vykresliHru(novyTip = false) {
   $('#urovenZnak').innerHTML = `${ovcaUrovne(u)}<b>x${u}</b>`;
   $('#urovenZnak').title = `${UROVNE[u].meno}, ${UROVNE[u].nazov} úroveň`;
   $('#btnMapaNazvov').hidden = rezim !== 'trening';
+  vykresliUrovenTrening();
   const ol = $('#tipy');
   ol.innerHTML = '';
   stav.tipy.forEach((m, i) => ol.appendChild(riadokTipu(m, novyTip && i === stav.tipy.length - 1)));
@@ -381,7 +390,7 @@ function tipni(meno) {
   if (!o) { zvuk('zle'); ovcaReaguj('zle'); return bublina(hlaskaNeznamy(meno)); }
   if (stav.tipy.includes(o.n)) { zvuk('zle'); ovcaReaguj('zle'); return bublina(`${o.n} si už skúšal. Skús iný okres.`); }
   if (lenKraj() && o.k !== CIEL.k) { zvuk('zle'); ovcaReaguj('zle'); return bublina(`${o.n} je mimo. Ovečka je určite v ${CIEL.k.slice(0, -1)}om kraji, tipuj len tam.`); }
-  if (!stav.tipy.length) { stav.uroven = zvolenaUroven; }
+  if (!stav.tipy.length && rezim === 'den') { stav.uroven = zvolenaUroven; }
   const predosly = stav.tipy.length ? najdiOkres(stav.tipy[stav.tipy.length - 1]) : null;
   stav.tipy.push(o.n);
   const spravny = o.n === CIEL.n;
@@ -527,7 +536,7 @@ function ukazOvecku(okres) {
   const d = $('#oveckaDetail');
   d.innerHTML = `${ovecka(okres, { trieda: 'velka' })}<div><b>${menoOvecky(okres)}</b><small>z okresu ${okres}</small><p>${FAKTY[okres] || ''}</p></div>`;
   d.hidden = false;
-  const bo = $('#bublinaOhrada'); if (bo) bo.textContent = VETA_KLIK_OVCA;
+  const bo = $('#bublinaOhrada'); if (bo) { bo.textContent = VETA_KLIK_OVCA; bacaPovie($('.ohrada-baca .baca')); }
   d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   zvuk('klik');
 }
@@ -538,7 +547,7 @@ function pohladnicaHtml(x, i) {
   const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
   const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
   return `<button class="pohladnica ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" data-akcia="pohladnica" data-index="${zobrazenePohladnice.indexOf(x)}" title="Klikni a ulož si ju ako obrázok">
-    <div class="pohladnica-obraz" style="background:${pozadieCss(vybavenaPolozka('pozadie'))}">
+    <div class="pohladnica-obraz">
       <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}" preserveAspectRatio="xMidYMid meet">
         <path d="${o.d}" fill="#0d0820" transform="translate(${m * .15} ${m * .2})"/>
         <path d="${o.d}" fill="#b8d08f" stroke="#ffb84d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
@@ -558,7 +567,7 @@ function pohladnicaUkazkaHtml(x, i) {
   const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
   const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
   return `<div class="pohladnica ukazkova ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" title="Len ukážka">
-    <div class="pohladnica-obraz" style="background:${pozadieCss(vybavenaPolozka('pozadie'))}">
+    <div class="pohladnica-obraz">
       <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}" preserveAspectRatio="xMidYMid meet">
         <path d="${o.d}" fill="#0d0820" transform="translate(${m * .15} ${m * .2})"/>
         <path d="${o.d}" fill="#b8d08f" stroke="#ffb84d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
@@ -651,14 +660,14 @@ function vykresliUvod() {
   $$('.seria-slovo').forEach(e => e.textContent = s === 1 ? 'deň' : (s >= 2 && s <= 4 ? 'dni' : 'dní'));
   $$('.cislo-dna').forEach(e => e.textContent = '#' + DEN);
   $('#mapaPocet').textContent = `${stat.najdene.length}/79`;
-  $('#bodyLista').textContent = zostatokMinci();   // mince na míňanie v obchode
+  $('#bodyLista').textContent = stat.body;
   $('#pohladnicePocet').textContent = stat.pohladnice.length;
   $('#dnesnaStav').textContent = stavDna.koniec
     ? (stavDna.vyhra ? `Hotovo na ${stavDna.tipy.length}. pokus. Zajtra nová cesta.` : 'Dnes to nevyšlo. Zajtra nová cesta.')
     : stavDna.tipy.length ? `Rozohraté s ovečkou ${UROVNE[urovenHry(stavDna)].meno}: pokus ${stavDna.tipy.length + 1}/${MAX_POKUSOV}.` : '';
   vykresliVyberUrovne();
   $('#btnHrat').firstChild.textContent = stavDna.koniec ? 'VÝSLEDOK ' : stavDna.tipy.length ? 'POKRAČOVAŤ ' : 'HRAŤ ';
-  $('#bublinaUvod').textContent = naladaBaca(s);
+  $('#bublinaUvod').textContent = naladaBaca(s); bacaPovie($('#uvod .baca'));
   $$('#uvod [data-baca] .baca').forEach(b => { b.classList.remove('nalada-0', 'nalada-1', 'nalada-2', 'nalada-3'); b.classList.add('nalada-' + (s >= 7 ? 3 : s >= 3 ? 2 : s >= 1 ? 1 : 0)); });
   if (typeof aktualizujOdpocet === 'function' && stavDna.koniec) aktualizujOdpocet();
 }
@@ -683,6 +692,22 @@ function vykresliVyberUrovne() {
       </span>
     </button>`;
   $('#dnesnaStav').hidden = !zamk;
+}
+// Výber úrovne v tréningu: tri malé ovečky pod obrysom. Ukladá sa zvlášť (KLUC_UROVEN_TRENING),
+// dennú úroveň, jej zámok, body ani sériu nemení. Dá sa meniť kedykoľvek, obrys sa hneď prekreslí.
+const VETY_TRENING = {
+  1: 'Trávka! Susedia aj s menami. Tu sa body nerátajú, tak len zľahka.',
+  2: 'Medulienka! Uvidíš obrysy susedov. Na tréning akurát.',
+  3: 'Ohnivka! Len holý obrys. Dobrý tréning na ťažké dni.',
+};
+function vykresliUrovenTrening() {
+  const el = $('#treningUroven');
+  el.hidden = rezim !== 'trening';
+  if (el.hidden) return;
+  el.innerHTML = [1, 2, 3].map(u => `
+    <button type="button" class="tu-ovca${u === urovenTrening ? ' zvolena' : ''}" data-u="${u}" aria-pressed="${u === urovenTrening}" title="${UROVNE[u].meno}, ${UROVNE[u].nazov} úroveň">
+      ${ovcaUrovne(u)}<span>${UROVNE[u].meno}</span>
+    </button>`).join('');
 }
 // Tréning: mapa Slovenska s farebnými krajmi, ťuknutím na okres sa ukáže jeho meno
 const FARBY_KRAJOV = {
@@ -827,7 +852,9 @@ async function kresliPohladnicu(x, skryt) {
   g.fillStyle = pozadie; g.fillRect(12, 12, W - 24, H - 24);
   // obrázok
   const ox = 40, oy = 40, ow = W - 80, oh = 300;
-  await kresliPozadiePohladnice(g, ox, oy, ow, oh);   // obchod.js: vybrané pozadie
+  [['#3d2a70', 0], ['#6a4aa8', .3], ['#e89a8a', .55], ['#2f6a3a', .7]].forEach(([f, y], i, a) => {
+    g.fillStyle = f; g.fillRect(ox, oy + oh * y, ow, oh * ((a[i + 1] ? a[i + 1][1] : 1) - y));
+  });
   g.strokeStyle = '#0d0820'; g.lineWidth = 6; g.strokeRect(ox, oy, ow, oh);
   if (skryt) {
     g.fillStyle = '#ffb84d'; g.font = '700 150px "Pixelify Sans"'; g.textAlign = 'center';
@@ -845,7 +872,7 @@ async function kresliPohladnicu(x, skryt) {
   }
   // ovečka vľavo dole v obrázku
   {
-    const riadky = mriezkaOvecky(o.n), px = 6, sx = ox + 20, sy = oy + oh - 22 * px - 6;
+    const riadky = mriezkaOvecky(o.n), px = 7, sx = ox + 26, sy = oy + oh - 18 * px - 8;
     const paleta = Object.assign({}, FARBY, { U: '#8a4ac0', H: '#b0702e', D: '#7fd4ff', W: VLNA_KRAJA[o.k] || '#f4ead2' });
     // tmavý obrys
     riadky.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = '#0d0820'; g.fillRect(sx + x * px - 3, sy + y * px - 3, px + 6, px + 6); } }));
@@ -924,7 +951,7 @@ function zacniTrening() {
   udalost('trening', 'Tréning');
   let o; do { o = OKRESY[Math.floor(Math.random() * OKRESY.length)]; } while (o === CIEL);
   CIEL = o; semienkoTrening = Math.floor(Math.random() * 1e9);
-  stav = { tipy: [], koniec: false, vyhra: false }; mapaOtvorena = false;
+  stav = { tipy: [], koniec: false, vyhra: false, trening: true }; mapaOtvorena = false;
   kresliObrys(); vykresliHru();
   $('#bublinaHra').textContent = 'Tréning! Tu sa nič nepočíta, tak sa nehanbi a tipuj.';
   ukazObrazovku('hra');
@@ -932,13 +959,13 @@ function zacniTrening() {
 
 // ---------- štart ----------
 document.querySelectorAll('[data-baca]').forEach(e => e.innerHTML = baca());
+document.querySelectorAll('[data-ovca]').forEach(e => e.innerHTML = ovca());
 document.querySelectorAll('[data-ovca-ikona]').forEach(e => e.innerHTML = pixelSvg(OVCA, 'ikonka-ovca'));
 rocneObdobie();
 vlozIkonky();
 vykresliUvod();
 kresliObrys();
 vykresliHru();
-spustiObchod();   // obchod.js: vybavená ovečka, rámik, tlačidlo obchodu
 
 // Prechod z úvodu do hry: bača s ovečkou odkráča, obrazovka sa prekryje a v hre bača prikráča.
 // Len vizuálny efekt, hra sa spustí rovnako. Pri "obmedziť pohyb" v systéme sa preskočí.
@@ -970,13 +997,25 @@ $('#vyberUrovne').onclick = e => {
   const b = e.target.closest('.ovca-vyber');
   if (!b || b.disabled || zamknutaUroven(stavDna)) return;
   zvolenaUroven = zvolenaUroven % 3 + 1;
-  $('#bublinaUvod').textContent = VETY_UROVNE[zvolenaUroven];
+  $('#bublinaUvod').textContent = VETY_UROVNE[zvolenaUroven]; bacaPovie($('#uvod .baca'));
   lsSet(KLUC_UROVEN, String(zvolenaUroven));
   if (!stavDna.tipy.length) stavDna.uroven = zvolenaUroven;
   zvuk('klik'); vykresliVyberUrovne();
   $('.ovca-vyber .ovca-uroven').classList.add('skok');
 };
 $('#btnMapaNazvov').onclick = otvorMapuNazvov;
+$('#treningUroven').onclick = e => {
+  const b = e.target.closest('.tu-ovca');
+  if (!b || rezim !== 'trening') return;
+  const u = Number(b.dataset.u);
+  if (u === urovenTrening) return;
+  urovenTrening = u;
+  lsSet(KLUC_UROVEN_TRENING, String(u));
+  zvuk('klik');
+  kresliObrys(); vykresliHru();
+  $('#bublinaHra').textContent = VETY_TRENING[u];
+  const o = $(`#treningUroven .tu-ovca[data-u="${u}"] .ovca-uroven`); if (o) o.classList.add('skok');
+};
 $('#btnTrening').onclick = () => { zvuk('klik'); zacniTrening(); };
 $('#btnPohladnica').onclick = () => zdielajPohladnicu({ den: DEN, okres: CIEL_DNA.n, pokusy: stavDna.tipy.length }, true);
 $('#btnDalsi').onclick = () => { zvuk('klik'); zacniTrening(); };

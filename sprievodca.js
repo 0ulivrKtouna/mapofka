@@ -53,10 +53,8 @@ const SLNKO = [
   '..A..A..',
 ];
 
-// Bača, ktorý rozpráva: k obrázku pridá ústa, ktoré sa pri reči otvárajú.
-function bacaHovori() {
-  return baca().replace('</svg>', '<rect class="sp-usta" x="8" y="10" width="2" height="2" fill="#0d0820"/></svg>');
-}
+// Bača, ktorý rozpráva: má vlastné snímky s otvorenými ústami a zdvihnutou rukou (prepína ich CSS pri .hovori).
+function bacaHovori() { return baca(); }
 
 const SPRIEVODCA_OKRES = 'Žilina';           // ukážkový obrys v 2. kroku
 const SPRIEVODCA_SVIETIA = ['Poprad', 'Nitra', 'Košice I', 'Žilina', 'Trnava', 'Banská Bystrica', 'Michalovce', 'Trenčín', 'Detva', 'Bardejov', 'Komárno', 'Martin'];
