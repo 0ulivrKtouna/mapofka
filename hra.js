@@ -827,7 +827,7 @@ async function kresliPohladnicu(x, skryt) {
   g.fillStyle = pozadie; g.fillRect(12, 12, W - 24, H - 24);
   // obrázok
   const ox = 40, oy = 40, ow = W - 80, oh = 300;
-  kresliPozadiePohladnice(g, ox, oy, ow, oh);   // obchod.js: vybrané pozadie
+  await kresliPozadiePohladnice(g, ox, oy, ow, oh);   // obchod.js: vybrané pozadie
   g.strokeStyle = '#0d0820'; g.lineWidth = 6; g.strokeRect(ox, oy, ow, oh);
   if (skryt) {
     g.fillStyle = '#ffb84d'; g.font = '700 150px "Pixelify Sans"'; g.textAlign = 'center';
@@ -845,7 +845,7 @@ async function kresliPohladnicu(x, skryt) {
   }
   // ovečka vľavo dole v obrázku
   {
-    const riadky = mriezkaOvecky(o.n), px = 7, sx = ox + 26, sy = oy + oh - 18 * px - 8;
+    const riadky = mriezkaOvecky(o.n), px = 6, sx = ox + 20, sy = oy + oh - 22 * px - 6;
     const paleta = Object.assign({}, FARBY, { U: '#8a4ac0', H: '#b0702e', D: '#7fd4ff', W: VLNA_KRAJA[o.k] || '#f4ead2' });
     // tmavý obrys
     riadky.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = '#0d0820'; g.fillRect(sx + x * px - 3, sy + y * px - 3, px + 6, px + 6); } }));

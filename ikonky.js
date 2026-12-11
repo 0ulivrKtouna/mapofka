@@ -20,6 +20,10 @@ const FARBY = {
   E: '#0d0820', // oči, obrys
   P: '#3d2a70', // fialová
   Z: '#4a8f4f', // zelená
+  h: '#2b2238', // hlava a nohy ovečky
+  i: '#e86aa0', // ucho ovečky
+  j: '#f4ead2', // oko ovečky
+  e: '#0d0820', // zrenička, kopýtka
 };
 
 // Z mriežky urobí SVG (spája vodorovné rady rovnakej farby, aby bolo menej obdĺžnikov).
@@ -272,19 +276,24 @@ const BACA = [
   '...CCCCC..CCCCC..T..',
   '..CCCCCC..CCCCCC.T..',
 ];
+// Ovečka (24 x 16): vlna W/V, hlava h, ucho i, oko j/e. Hlava je vpravo (stĺpce 16-23, riadky 3-10).
 const OVCA = [
-  '...WW.WWW.......',
-  '..WWWWWWWWW.....',
-  '.WWVWWWVWWWW....',
-  'WWWWWWWWWWWWWKK.',
-  'WWVWWWWWWVWWKKKK',
-  'WWWWWWVWWWWWKWKK',
-  '.WWWWWWWWWWWKKKK',
-  '.WWVWWWWWVWW.KK.',
-  '..WWWWWWWWW..K..',
-  '...K.K..K.K.....',
-  '...K.K..K.K.....',
-  '...K.K..K.K.....',
+  '.....WWW..WWW...........',
+  '...WWWWWWWWWWWW.........',
+  '..WWWVWWWWWWVWWW.WWW....',
+  '.WWWWWWWWWWWWWWWWWWWW...',
+  'WWVWWWWWWVWWWWWWWhhhhh..',
+  'WWWWWWWWWWWWWWWihhhhhhh.',
+  'WWWWWWVWWWWWWVWihhjehhh.',
+  'WWWWWWWWWWWWWWW.hhhhhhhh',
+  '.WWWVWWWWWWVWWWW.hhhhhhh',
+  '.WWWWWWWWWWWWWWW..hhhhh.',
+  '..WWWWWVWWWWWWW....hhh..',
+  '...WWWWWWWWWWW..........',
+  '....hh.hh..hh.hh........',
+  '....hh.hh..hh.hh........',
+  '....hh.hh..hh.hh........',
+  '....ee.ee..ee.ee........',
 ];
 function ovca() { return pixelSvg(OVCA, 'ovca'); }
 function baca() { return pixelSvg(BACA, 'baca'); }
