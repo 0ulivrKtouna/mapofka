@@ -538,7 +538,7 @@ function pohladnicaHtml(x, i) {
   const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
   const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
   return `<button class="pohladnica ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" data-akcia="pohladnica" data-index="${zobrazenePohladnice.indexOf(x)}" title="Klikni a ulož si ju ako obrázok">
-    <div class="pohladnica-obraz">
+    <div class="pohladnica-obraz" style="background:${pozadieCss(vybavenaPolozka('pozadie'))}">
       <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}" preserveAspectRatio="xMidYMid meet">
         <path d="${o.d}" fill="#0d0820" transform="translate(${m * .15} ${m * .2})"/>
         <path d="${o.d}" fill="#b8d08f" stroke="#ffb84d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
@@ -558,7 +558,7 @@ function pohladnicaUkazkaHtml(x, i) {
   const o = najdiOkres(x.okres), r = rozsah(o.d), m = Math.max(r.w, r.h) * .12;
   const [trieda, medaila] = MEDAILY[x.pokusy] || ['', ''];
   return `<div class="pohladnica ukazkova ${trieda}" style="transform:rotate(${i % 2 ? 1.5 : -1.5}deg)" title="Len ukážka">
-    <div class="pohladnica-obraz">
+    <div class="pohladnica-obraz" style="background:${pozadieCss(vybavenaPolozka('pozadie'))}">
       <svg viewBox="${r.x0 - m} ${r.y0 - m} ${r.w + 2 * m} ${r.h + 2 * m}" preserveAspectRatio="xMidYMid meet">
         <path d="${o.d}" fill="#0d0820" transform="translate(${m * .15} ${m * .2})"/>
         <path d="${o.d}" fill="#b8d08f" stroke="#ffb84d" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
@@ -651,7 +651,7 @@ function vykresliUvod() {
   $$('.seria-slovo').forEach(e => e.textContent = s === 1 ? 'deň' : (s >= 2 && s <= 4 ? 'dni' : 'dní'));
   $$('.cislo-dna').forEach(e => e.textContent = '#' + DEN);
   $('#mapaPocet').textContent = `${stat.najdene.length}/79`;
-  $('#bodyLista').textContent = stat.body;
+  $('#bodyLista').textContent = zostatokMinci();   // mince na míňanie v obchode
   $('#pohladnicePocet').textContent = stat.pohladnice.length;
   $('#dnesnaStav').textContent = stavDna.koniec
     ? (stavDna.vyhra ? `Hotovo na ${stavDna.tipy.length}. pokus. Zajtra nová cesta.` : 'Dnes to nevyšlo. Zajtra nová cesta.')
@@ -827,9 +827,7 @@ async function kresliPohladnicu(x, skryt) {
   g.fillStyle = pozadie; g.fillRect(12, 12, W - 24, H - 24);
   // obrázok
   const ox = 40, oy = 40, ow = W - 80, oh = 300;
-  [['#3d2a70', 0], ['#6a4aa8', .3], ['#e89a8a', .55], ['#2f6a3a', .7]].forEach(([f, y], i, a) => {
-    g.fillStyle = f; g.fillRect(ox, oy + oh * y, ow, oh * ((a[i + 1] ? a[i + 1][1] : 1) - y));
-  });
+  await kresliPozadiePohladnice(g, ox, oy, ow, oh);   // obchod.js: vybrané pozadie
   g.strokeStyle = '#0d0820'; g.lineWidth = 6; g.strokeRect(ox, oy, ow, oh);
   if (skryt) {
     g.fillStyle = '#ffb84d'; g.font = '700 150px "Pixelify Sans"'; g.textAlign = 'center';
@@ -847,7 +845,7 @@ async function kresliPohladnicu(x, skryt) {
   }
   // ovečka vľavo dole v obrázku
   {
-    const riadky = mriezkaOvecky(o.n), px = 7, sx = ox + 26, sy = oy + oh - 18 * px - 8;
+    const riadky = mriezkaOvecky(o.n), px = 6, sx = ox + 20, sy = oy + oh - 22 * px - 6;
     const paleta = Object.assign({}, FARBY, { U: '#8a4ac0', H: '#b0702e', D: '#7fd4ff', W: VLNA_KRAJA[o.k] || '#f4ead2' });
     // tmavý obrys
     riadky.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = '#0d0820'; g.fillRect(sx + x * px - 3, sy + y * px - 3, px + 6, px + 6); } }));
@@ -934,13 +932,13 @@ function zacniTrening() {
 
 // ---------- štart ----------
 document.querySelectorAll('[data-baca]').forEach(e => e.innerHTML = baca());
-document.querySelectorAll('[data-ovca]').forEach(e => e.innerHTML = ovca());
 document.querySelectorAll('[data-ovca-ikona]').forEach(e => e.innerHTML = pixelSvg(OVCA, 'ikonka-ovca'));
 rocneObdobie();
 vlozIkonky();
 vykresliUvod();
 kresliObrys();
 vykresliHru();
+spustiObchod();   // obchod.js: vybavená ovečka, rámik, tlačidlo obchodu
 
 // Prechod z úvodu do hry: bača s ovečkou odkráča, obrazovka sa prekryje a v hre bača prikráča.
 // Len vizuálny efekt, hra sa spustí rovnako. Pri "obmedziť pohyb" v systéme sa preskočí.
