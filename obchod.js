@@ -7,15 +7,45 @@ const KLUC_OBCHOD = 'mapofka-obchod';
 
 // ---------- katalóg ----------
 // Ovečky: farba vlny (W) a fliačikov (V). Bielka je zadarmo a má ju každý.
+// Väčšia ovečka pre obchod a spoločníčku baču (24 x 18): vlna W/V, hlava H, ucho I, oko J/E.
+// Prvé dva riadky sú voľné pre čiapky a korunky.
+const OVCA_OBCHOD = [
+  '........................',
+  '........................',
+  '.....WWW..WWW...........',
+  '...WWWWWWWWWWWW.........',
+  '..WWWVWWWWWWVWWW.WWW....',
+  '.WWWWWWWWWWWWWWWWWWWW...',
+  'WWVWWWWWWVWWWWWWWHHHHH..',
+  'WWWWWWWWWWWWWWWIHHHHHHH.',
+  'WWWWWWVWWWWWWVWIHHJEHHH.',
+  'WWWWWWWWWWWWWWW.HHHHHHHH',
+  '.WWWVWWWWWWVWWWW.HHHHHHH',
+  '.WWWWWWWWWWWWWWW..HHHHH.',
+  '..WWWWWVWWWWWWW....HHH..',
+  '...WWWWWWWWWWW..........',
+  '....HH.HH..HH.HH........',
+  '....HH.HH..HH.HH........',
+  '....HH.HH..HH.HH........',
+  '....EE.EE..EE.EE........',
+];
+// d = doplnok: [x, y, riadok] sa nakreslí cez ovečku (bodka = nechať pôvodné)
 const OBCHOD_OVCE = [
   { id: 'bielka',     meno: 'Bielka',     cena: 0,   popis: 'Bačova verná ovečka.', W: '#f4ead2', V: '#d9cdf2' },
-  { id: 'uhlienka',   meno: 'Uhlienka',   cena: 30,  popis: 'Čierna ovca rodiny.', W: '#4b4260', V: '#6e6388' },
-  { id: 'ruzenka',    meno: 'Ruženka',    cena: 50,  popis: 'Ružová ako šípky.', W: '#f5a8c8', V: '#d9739f' },
-  { id: 'levandulka', meno: 'Levandulka', cena: 50,  popis: 'Vonia ako levanduľa.', W: '#bba2ec', V: '#8f70d2' },
-  { id: 'mrazienka',  meno: 'Mrazienka',  cena: 90,  popis: 'Prišla z Tatier.', W: '#b4e8ff', V: '#6fb8e0' },
-  { id: 'vysivanka',  meno: 'Vyšívanka',  cena: 140, popis: 'Má ľudový vzor ako Čičmany.', W: '#f4ead2', V: '#e0483e', vzor: 'vysivka' },
+  { id: 'uhlienka',   meno: 'Uhlienka',   cena: 30,  popis: 'Čierna ovca so zvončekom.', W: '#6a5f84', V: '#8f84ad',
+    d: [[15, 11, 'RR'], [15, 12, 'AA'], [15, 13, 'YA']] },
+  { id: 'ruzenka',    meno: 'Ruženka',    cena: 50,  popis: 'Ružová, s mašľou na hlave.', W: '#ffc2dc', V: '#f08cb8',
+    d: [[15, 2, 'RR.RR'], [15, 3, 'RRQRR'], [15, 4, 'RR.RR']], p: { Q: '#9a2c26' } },
+  { id: 'levandulka', meno: 'Levandulka', cena: 50,  popis: 'Nosí venček z lúky.', W: '#cdb8f5', V: '#a58ae3',
+    d: [[16, 3, 'Y..R.Y'], [15, 4, 'RZYZRZY'], [16, 5, 'ZZZZZ']] },
+  { id: 'mrazienka',  meno: 'Mrazienka',  cena: 90,  popis: 'Čiapka a šál, prišla z Tatier.', W: '#c4ecff', V: '#86c8ec',
+    d: [[19, 0, 'WW'], [19, 1, 'WW'], [17, 2, 'BBBBB'], [16, 3, 'BRBRBRB'], [16, 4, 'BBBBBBB'], [16, 5, 'WWWWWWW'],
+        [14, 8, 'RR'], [14, 9, 'WW'], [14, 10, 'RR'], [14, 11, 'RR'], [14, 12, 'R.'], [14, 13, 'W.']] },
+  { id: 'vysivanka',  meno: 'Vyšívanka',  cena: 140, popis: 'Ľudový pás ako z Čičmian.', W: '#f4ead2', V: '#f4ead2',
+    d: [[0, 8, 'RRRRRRRRRRRRRRR'], [0, 9, 'KWRWKWRWKWRWKWR'], [1, 10, 'RRRRRRRRRRRRRRR'], [17, 6, 'RWRWR']] },
   { id: 'duhovka',    meno: 'Dúhovka',    cena: 250, popis: 'Pásikavá od hlavy po chvost.', W: '#f4ead2', V: '#f4ead2', vzor: 'duha' },
-  { id: 'zlatka',     meno: 'Zlatka',     cena: 400, popis: 'Zlaté rúno. Len pre vytrvalých.', W: '#ffd34d', V: '#c9902a', koruna: true },
+  { id: 'zlatka',     meno: 'Zlatka',     cena: 400, popis: 'Zlaté rúno a korunka.', W: '#ffcf3a', V: '#fff3b0',
+    d: [[16, 2, 'A.AA.A'], [16, 3, 'AYAAYA'], [16, 4, 'AAAAAA'], [16, 5, 'RARARA']] },
 ];
 // Rámiky okolo obrysu okresu v hre (trieda na .obrys-panel)
 const OBCHOD_RAMIKY = [
@@ -63,22 +93,15 @@ const vybavenaPolozka = druh => OBCHOD_DRUHY[druh].zoznam.find(x => x.id === obc
 // ---------- ako vyzerá kozmetika ----------
 const DUHA = ['#e0483e', '#ff8a3d', '#ffe08a', '#7cc46a', '#7fd4ff', '#8f70d2'];
 function ovcaSkin(skin, trieda = 'ovca') {
-  let riadky = OVCA, paleta = Object.assign({}, FARBY, { W: skin.W, V: skin.V });
+  const paleta = Object.assign({}, FARBY, { W: skin.W, V: skin.V, H: '#2b2238', I: '#e86aa0', J: '#f4ead2', E: '#0d0820' }, skin.p || {});
+  let m = OVCA_OBCHOD.map(r => [...r]);
   if (skin.vzor === 'duha') {
-    // každý riadok vlny inou farbou dúhy (písmená 0-5)
-    riadky = OVCA.map((r, y) => r.replace(/[WV]/g, String(Math.min(5, Math.max(0, y - 2)))));
+    // vodorovné pásy dúhy cez celú vlnu
+    m = m.map((r, y) => r.map(ch => (ch === 'W' || ch === 'V') ? String(Math.min(5, Math.max(0, Math.floor((y - 2) * 6 / 12)))) : ch));
     DUHA.forEach((f, i) => paleta[i] = f);
   }
-  if (skin.vzor === 'vysivka') {
-    // červené krížiky na bielej vlne
-    riadky = OVCA.map((r, y) => [...r].map((ch, x) => ch === 'W' && (x + y) % 4 === 0 ? 'V' : ch).join(''));
-  }
-  if (skin.koruna) {
-    // malá korunka nad hlavou (hlava je vpravo, stĺpce 12-14)
-    const nad = (r, s) => r.slice(0, 12) + s + r.slice(15);
-    riadky = riadky.map((r, y) => y === 1 ? nad(r, 'A.A') : y === 2 ? nad(r, 'AYA') : r);
-  }
-  return pixelSvg(riadky, trieda, paleta);
+  for (const [x, y, riadok] of skin.d || []) [...riadok].forEach((ch, i) => { if (ch !== '.' && m[y] && x + i < m[y].length) m[y][x + i] = ch; });
+  return pixelSvg(m.map(r => r.join('')), trieda, paleta);
 }
 function pozadieCss(p) {
   const pasy = p.pasy.map(([f, od], i, a) => `${f} ${od * 100}% ${(a[i + 1] ? a[i + 1][1] : 1) * 100}%`).join(', ');

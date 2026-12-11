@@ -142,6 +142,20 @@ const IKONKY = {
     'EE......',
     'EEEEEEE.',
   ],
+  // stánok na salaši (obchod): pásikavá strieška, tovar, pult
+  obchod: [
+    '.KKKKKKKKKK.',
+    'KRRWWRRWWRRK',
+    'KRRWWRRWWRRK',
+    'KKRKKWKKRKKK',
+    '.T........T.',
+    '.T.WW..ZZ.T.',
+    '.T.WWW.ZZ.T.',
+    'KKKKKKKKKKKK',
+    'KLLLLLLLLLLK',
+    'KLLLLLLLLLLK',
+    'KKKKKKKKKKKK',
+  ],
   zamok: [
     '..WWW..',
     '.W...W.',
