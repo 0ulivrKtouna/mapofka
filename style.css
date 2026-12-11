@@ -1111,3 +1111,55 @@ a.btn-maly { text-decoration: none; }
 /* Kontrola 10.12.: riadok "Hotovo na N. pokus / Ďalšia cesta o..." na úvode dostal tmavý podklad,
    aby sa dal čítať aj nad svetlami v pozadí (odraz mosta v Dunaji) */
 #uvod .dnesna-stav { display: table; margin: 4px auto 0; padding: 3px 10px; background: rgba(13, 8, 32, .85); border: 2px solid var(--okraj); }
+
+/* ===== Obchod u baču (len kozmetika) ===== */
+/* mince v lište sú tlačidlo do obchodu */
+button.body-lista { background: none; border: 0; border-left: 2px solid var(--okraj); font-family: var(--pixel); font-size: inherit; color: var(--text); height: 100%; }
+.body-plus { display: inline-grid; place-items: center; width: 16px; height: 16px; background: var(--jantar); color: var(--tmava); font-family: var(--pixel); font-weight: 700; font-size: 15px; line-height: 1; border: 2px solid var(--tmava); box-shadow: 0 2px 0 var(--jantar-tien); margin-left: 2px; }
+button.body-lista:active .body-plus { transform: translateY(2px); box-shadow: none; }
+
+.obchod-penazenka { display: flex; align-items: center; justify-content: space-between; background: var(--tmava); border: 3px solid var(--okraj); padding: 8px 12px; margin-bottom: 10px; }
+.obchod-penazenka span { font-size: 14px; color: var(--tlmeny); }
+.obchod-penazenka b { display: inline-flex; align-items: center; gap: 8px; font-family: var(--pixel); font-size: 26px; color: var(--jantar); }
+.obchod-penazenka .px { height: 22px; }
+.okno-panel p.obchod-uvod { font-size: 13.5px; color: var(--tlmeny); }
+
+.obchod-karty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
+.obchod-karta { font-family: 'Jersey 10', var(--pixel); font-size: 19px; letter-spacing: 1px; background: var(--tmava); color: var(--tlmeny); border: 3px solid var(--okraj); padding: 6px 2px; }
+.obchod-karta.aktivna { background: var(--jantar); color: var(--tmava); border-color: var(--tmava); box-shadow: 0 4px 0 var(--jantar-tien); }
+
+.obchod-nahlad { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--fialova2); border: 3px solid var(--okraj); padding: 22px 12px 10px; margin-bottom: 12px; min-height: 150px; justify-content: flex-end; }
+.obchod-nahlad > b { font-family: var(--pixel); font-size: 18px; color: var(--jantar); }
+.obchod-nahlad-stitok { position: absolute; top: -3px; left: -3px; font-family: var(--pixel); font-size: 12px; background: var(--okraj); color: var(--text); padding: 1px 8px; }
+.nahlad-ovca { display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; border-bottom: 6px solid var(--zelena-okraj); }
+.nahlad-ovca .baca { height: 96px; width: auto; display: block; }
+.nahlad-ovca .ovca { height: 46px; }
+.nahlad-ramik { order: 0 !important; width: 210px; height: 110px !important; padding: 6px !important; }
+.nahlad-ramik svg { width: 100%; height: 100%; display: block; }
+.nahlad-pohladnica { width: 200px; transform: rotate(-1.5deg); }
+
+.obchod-mriezka { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.obchod-polozka { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: var(--tmava); border: 3px solid var(--okraj); padding: 8px 6px; }
+.obchod-polozka.je-vybavena { border-color: var(--jantar); }
+.obchod-polozka.je-nahlad { outline: 3px dashed var(--tlmeny); outline-offset: 2px; }
+.obchod-polozka > b { font-family: var(--pixel); font-size: 16px; color: var(--text); }
+.obchod-polozka > small { font-size: 12px; line-height: 1.3; color: var(--tlmeny); min-height: 31px; }
+.obchod-polozka.je-zamknuta > small { color: #ff8f86; }
+.obchod-obrazok { width: 100%; height: 62px; display: grid; place-items: center; background: var(--fialova2); border: 0; padding: 4px; }
+.obchod-polozka.je-zamknuta .obchod-obrazok > * { filter: grayscale(.55) brightness(.75); }
+.obchod-ovca { height: 40px; width: auto; filter: drop-shadow(2px 0 0 var(--tmava)) drop-shadow(-2px 0 0 var(--tmava)) drop-shadow(0 2px 0 var(--tmava)) drop-shadow(0 -2px 0 var(--tmava)); }
+.obchod-ramik { display: block; width: 78px; height: 50px !important; padding: 0 !important; }
+.obchod-pozadie { display: block; width: 84px; height: 50px; border: 2px solid var(--tmava); }
+.btn.obchod-btn { width: 100%; font-family: 'Jersey 10', var(--pixel); font-weight: 400; font-size: 21px; padding: 4px 6px; margin: 4px 0 4px; gap: 6px; }
+.btn.obchod-btn .px { height: 15px; }
+.obchod-stav { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: 'Jersey 10', var(--pixel); font-size: 21px; letter-spacing: 1px; padding: 4px 6px; margin: 4px 0 4px; border: 3px solid var(--okraj); }
+.obchod-stav .px { height: 15px; }
+.obchod-stav.vybavene { background: var(--zelena); border-color: var(--zelena-okraj); color: var(--text); }
+.obchod-stav.zamknute { color: var(--tlmeny); background: var(--fialova); }
+
+/* rámiky obrysu (platia v hre aj v obchode) */
+.obrys-panel.ramik-dreveny { border: 6px solid #8a5a2b; border-image: repeating-linear-gradient(90deg, #8a5a2b 0 14px, #5a3a1e 14px 16px) 6; box-shadow: 0 6px 0 #3a2410; }
+.obrys-panel.ramik-kamenny { border: 6px solid #8f8aa0; border-image: repeating-linear-gradient(45deg, #c9c9d6 0 6px, #8f8aa0 6px 12px, #5f5a72 12px 15px) 6; box-shadow: 0 6px 0 #2a2638; }
+.obrys-panel.ramik-ludovy { border: 6px solid #e0483e; border-image: repeating-linear-gradient(45deg, #e0483e 0 5px, #f4ead2 5px 8px, #1b1420 8px 10px, #f4ead2 10px 13px) 6; box-shadow: 0 6px 0 #6a1a16; }
+.obrys-panel.ramik-zlaty { border: 6px solid #ffb84d; border-image: linear-gradient(135deg, #ffe08a, #ffb84d 30%, #c9772a 50%, #ffe08a 70%, #c9772a) 6; box-shadow: 0 6px 0 #6a3a10, inset 0 0 0 2px #ffe08a; }
+@media (min-width: 900px) { .obchod-mriezka { grid-template-columns: repeat(4, 1fr); } }
