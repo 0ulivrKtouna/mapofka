@@ -121,16 +121,27 @@ const VLNA_KRAJA = {
   'Žilinský': '#e6f1e2', 'Banskobystrický': '#f5e0d6', 'Prešovský': '#e3ebf8', 'Košický': '#f7dfe7',
 };
 
+// Polohy doplnkov sú pre pôvodnú menšiu ovečku. Nová je väčšia, tak ich posunieme:
+// čiapky na hlavu, veci pri nohách k nohám, pás na telo, ostatné nad chrbát.
+function posunDoplnku(d) {
+  if (d.x >= 12 && d.y >= 4 && d.y <= 8) return [d.x + 6, d.y + 1];   // na hlave
+  if (d.y >= 14) return [d.x + 3, d.y + 4];                           // pri nohách
+  if (d.y >= 10) return [d.x + 2, d.y + 3];                           // pás cez telo
+  return [d.x + 3, d.y];                                              // nad chrbtom
+}
 // zloží ovečku do mriežky znakov
 function mriezkaOvecky(okres) {
-  const W = 20, H = 18;
+  const W = 28, H = 22;
   const m = Array.from({ length: H }, () => Array(W).fill('.'));
   OVCA.forEach((riadok, y) => [...riadok].forEach((ch, x) => { if (ch !== '.') m[y + 6][x + 2] = ch; }));
   const [doplnok] = OVCE[okres] || [];
   const d = DOPLNKY[doplnok];
-  if (d) d.r.forEach((riadok, y) => [...riadok].forEach((ch, x) => {
-    if (ch !== '.' && m[d.y + y] && d.x + x < W) m[d.y + y][d.x + x] = ch;
-  }));
+  if (d) {
+    const [dx, dy] = posunDoplnku(d);
+    d.r.forEach((riadok, y) => [...riadok].forEach((ch, x) => {
+      if (ch !== '.' && m[dy + y] && dx + x < W) m[dy + y][dx + x] = ch;
+    }));
+  }
   return m.map(r => r.join(''));
 }
 
